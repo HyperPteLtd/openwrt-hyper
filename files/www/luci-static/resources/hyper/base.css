@@ -1,0 +1,1885 @@
+/* The plugin's look, the same as the Hyper clients: tokens, base elements and shared components.
+   It draws no page of its own: LuCI's theme shows through, and its light or dark sets the tokens. */
+.ow {
+	--ow-base: #fff;
+	--ow-recessed: rgb(0 0 0 / 0.04);
+	--ow-raise: #fff;
+	--ow-tint: rgb(0 0 0 / 0.04);
+	--ow-fill: rgb(0 0 0 / 0.08);
+	--ow-line: rgb(0 0 0 / 0.09);
+	--ow-hair: rgb(0 0 0 / 0.07);
+	--ow-ring: rgb(0 0 0 / 0.1);
+	--ow-head: rgb(0 0 0 / 0.02);
+	--ow-text: #1f2026;
+	--ow-strong: #0a0a0c;
+	--ow-subtle: #6b6e78;
+	--ow-link: #2449d8;
+	--ow-brand: #365ff5;
+	--ow-brand-hover: #2449d8;
+	--ow-brand-tint: #ebeffe;
+	--ow-focus: #365ff5;
+	--ow-success: #009966;
+	--ow-success-text: #007a55;
+	--ow-warning: #fa8900;
+	--ow-warning-dot: #fdb022;
+	--ow-warning-text: #b45309;
+	--ow-danger: #e7000b;
+	--ow-danger-text: #c10007;
+	--ow-info: #00a6f4;
+	--ow-info-text: #0069a8;
+	--ow-info-tint: #e2f4fd;
+	--ow-neutral-dot: #8e8e93;
+	--ow-scrim: rgb(15 16 20 / 0.38);
+	--ow-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+	--ow-card-shadow: 0 0 0 1px var(--ow-line), 0 1px 2px rgb(0 0 0 / 0.05);
+	--ow-frost: rgb(255 255 255 / 0.55);
+	--ow-frost-line: rgb(0 0 0 / 0.08);
+	--ow-frost-fill: rgb(0 0 0 / 0.05);
+	--ow-frost-ring: rgb(0 0 0 / 0.06);
+	--ow-frost-tile: rgb(0 0 0 / 0.05);
+	--ow-frost-button: rgb(0 0 0 / 0.05);
+	--ow-frost-button-ring: rgb(0 0 0 / 0.06);
+	--ow-frost-on: rgb(255 255 255 / 0.92);
+	--ow-stats-shadow: 0 8px 24px rgb(0 0 0 / 0.1);
+	--ow-panel-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+	--ow-modal-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.18);
+	--ow-chosen-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+	--ow-rail-current: var(--ow-brand);
+	--ow-rail-active: color-mix(in srgb, var(--ow-text) 7%, transparent);
+	--ow-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6e78' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	--ow-top: 48px;
+	/* What LuCI's header and footer leave of the screen, which app.js measures. */
+	--ow-height: calc(100vh - var(--ow-top));
+	--ow-icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M12 11v5 M12 8h.01'/%3E%3C/svg%3E");
+	--ow-icon-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3z M12 10v4 M12 17h.01'/%3E%3C/svg%3E");
+	--ow-icon-error: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M9 9l6 6 M15 9l-6 6'/%3E%3C/svg%3E");
+	--ow-sea: #eef0f4;
+	--ow-land: #d2d6df;
+	--ow-land-line: #fff;
+	--ow-place: #8e8e93;
+	--ow-glow-opacity: 0.55;
+	--ow-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	color-scheme: light;
+	color: var(--ow-text);
+	font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+	min-width: 0;
+	container-type: inline-size;
+}
+.ow[data-scheme='dark'] {
+	--ow-focus: #51a2ff;
+	--ow-base: rgb(255 255 255 / 0.04);
+	--ow-recessed: rgb(255 255 255 / 0.06);
+	--ow-raise: #2a2b2f;
+	--ow-tint: rgb(255 255 255 / 0.06);
+	--ow-fill: rgb(255 255 255 / 0.12);
+	--ow-line: rgb(255 255 255 / 0.09);
+	--ow-hair: rgb(255 255 255 / 0.09);
+	--ow-ring: rgb(255 255 255 / 0.12);
+	--ow-head: rgb(255 255 255 / 0.03);
+	--ow-text: #e4e5e9;
+	--ow-strong: #f2f3f5;
+	--ow-subtle: #a1a3ad;
+	--ow-link: #51a2ff;
+	--ow-brand-tint: rgb(81 162 255 / 0.16);
+	--ow-success: #00d492;
+	--ow-success-text: #00d492;
+	--ow-warning: #ffa22e;
+	--ow-warning-text: #ffb86a;
+	--ow-danger: #fb2c36;
+	--ow-danger-text: #ff6467;
+	--ow-info-text: #74d4ff;
+	--ow-info-tint: rgb(0 166 244 / 0.16);
+	--ow-scrim: rgb(0 0 0 / 0.55);
+	--ow-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+	--ow-card-shadow: 0 0 0 1px var(--ow-line);
+	--ow-frost: color-mix(in srgb, #2a2b2f 42%, transparent);
+	--ow-frost-line: rgb(255 255 255 / 0.12);
+	--ow-frost-fill: rgb(255 255 255 / 0.06);
+	--ow-frost-ring: rgb(255 255 255 / 0.08);
+	--ow-frost-tile: rgb(255 255 255 / 0.08);
+	--ow-frost-button: rgb(255 255 255 / 0.07);
+	--ow-frost-button-ring: rgb(255 255 255 / 0.1);
+	--ow-frost-on: rgb(255 255 255 / 0.14);
+	--ow-stats-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+	--ow-panel-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+	--ow-modal-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.5);
+	--ow-chosen-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+	--ow-rail-current: var(--ow-link);
+	--ow-rail-active: color-mix(in srgb, var(--ow-text) 10%, transparent);
+	--ow-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a3ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	--ow-sea: #0b0c0f;
+	--ow-land: #25262d;
+	--ow-land-line: #33343c;
+	--ow-place: #6e717c;
+	--ow-glow-opacity: 1;
+	color-scheme: dark;
+}
+
+/* LuCI themes style bare elements; inside the plugin they read as the plugin's own. */
+.ow *,
+.ow *::before,
+.ow *::after {
+	box-sizing: border-box;
+}
+.ow .ow-bad-text {
+	color: var(--ow-danger-text);
+}
+.ow .ow-phone-only {
+	display: none;
+}
+/* Why a control cannot be pressed, shown on a phone where its tooltip is out of reach. */
+.ow .ow-disabled-reason {
+	color: var(--ow-subtle);
+	font-size: 12px;
+	line-height: 18px;
+}
+.ow [hidden] {
+	display: none !important;
+}
+.ow :is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, details, summary, table, label) {
+	margin: 0;
+}
+.ow :is(h1, h2, h3, h4) {
+	color: var(--ow-strong);
+	font-family: inherit;
+	letter-spacing: 0;
+	text-transform: none;
+	border: 0;
+	background: none;
+	padding: 0;
+	width: auto;
+}
+.ow h1 {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 600;
+}
+.ow h2 {
+	font-size: 16px;
+	line-height: 24px;
+	font-weight: 600;
+}
+.ow h3 {
+	font-size: 14px;
+	line-height: 21px;
+	font-weight: 600;
+}
+.ow a {
+	color: var(--ow-link);
+}
+.ow :is(input, select, textarea, button) {
+	font: inherit;
+	color: inherit;
+	max-width: 100%;
+	margin: 0;
+	text-shadow: none;
+	text-transform: none;
+	letter-spacing: 0;
+}
+.ow :is(code, .ow-mono, time) {
+	font-family: var(--ow-mono);
+}
+.ow :is(.ow-num, .ow-mono, time) {
+	font-variant-numeric: tabular-nums;
+}
+.ow :is(small, .ow-muted) {
+	color: var(--ow-subtle);
+	font-size: 12px;
+	line-height: 1.5;
+}
+.ow svg.ow-icon {
+	flex: none;
+	display: block;
+}
+
+/* ---- Buttons ---------------------------------------------------------------------------------
+   Secondary by default; primary (brand) for the one main action; destructive (red) only inside a
+   confirmation; red text for a quiet removal; a link for light actions in a card's corner. */
+.ow button {
+	box-sizing: border-box;
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	flex: none;
+	height: 36px;
+	min-height: 0;
+	min-width: 0;
+	width: auto;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--ow-recessed);
+	color: var(--ow-strong);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	white-space: nowrap;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.12s, box-shadow 0.12s, color 0.12s, opacity 0.12s;
+}
+.ow button:hover {
+	background: color-mix(in srgb, var(--ow-recessed), var(--ow-strong) 5%);
+}
+.ow button.ow-primary {
+	background: var(--ow-brand);
+	color: #fff;
+	box-shadow: none;
+}
+.ow button.ow-primary:hover {
+	background: var(--ow-brand-hover);
+}
+.ow button.ow-danger {
+	background: var(--ow-danger);
+	color: #fff;
+	box-shadow: none;
+}
+.ow button.ow-danger:hover {
+	background: color-mix(in srgb, var(--ow-danger), black 10%);
+}
+.ow button.ow-quiet-danger {
+	color: var(--ow-danger-text);
+}
+.ow button.ow-ghost {
+	background: transparent;
+	box-shadow: none;
+	font-weight: 500;
+}
+.ow button.ow-ghost:hover {
+	background: var(--ow-tint);
+}
+.ow button.ow-sm {
+	height: 28px;
+	padding: 0 10px;
+	gap: 4px;
+	border-radius: 8px;
+	font-size: 12px;
+}
+.ow button.ow-icon-button {
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border-radius: 8px;
+}
+.ow button.ow-icon-button.ow-sm {
+	width: 28px;
+	height: 28px;
+}
+.ow button.ow-link {
+	height: auto;
+	min-height: 0;
+	padding: 0;
+	border-radius: 4px;
+	background: none;
+	box-shadow: none;
+	color: var(--ow-link);
+	font-size: 13px;
+	font-weight: 500;
+}
+.ow button.ow-link:hover {
+	background: none;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.ow button.ow-link.ow-danger {
+	color: var(--ow-danger-text);
+}
+.ow button:disabled,
+.ow button[aria-busy='true'] {
+	cursor: default;
+}
+/* A button that cannot be pressed now, its action running or another one's holding it, fades. */
+.ow button:disabled,
+.ow button:is([aria-busy='true'], [aria-disabled='true']):not(.ow-map-action, .ow-menu > button, .ow-segment > button, .ow-switch),
+.ow dialog:has(.ow-modal-foot [aria-busy='true']) :is(.ow-modal-foot, .ow-modal-head) button {
+	opacity: 0.45;
+}
+.ow button:disabled:hover {
+	background: var(--ow-recessed);
+}
+.ow button:is(.ow-primary):disabled:hover {
+	background: var(--ow-brand);
+}
+.ow button.ow-danger:disabled:hover {
+	background: var(--ow-danger);
+}
+.ow button.ow-link:disabled {
+	text-decoration: none;
+}
+/* Fields show focus with their own inset ring; everything else takes an outline. */
+.ow :is(button, a, summary, [tabindex]:not(input, select, textarea), input[type='checkbox'], input[type='radio']):focus-visible {
+	outline: 2px solid var(--ow-focus);
+	outline-offset: 2px;
+}
+/* A button busy with its own action spins in place of its icon. */
+.ow button:is([aria-busy='true'], [data-working]):not(.ow-more, .ow-switch, .ow-link, .ow-text, .ow-map-action, .ow-segment > button, .ow-menu > button)::before,
+.ow .ow-spinner {
+	content: '';
+	flex: none;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	animation: ow-spin 0.8s linear infinite;
+}
+.ow .ow-spinner {
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	border-color: var(--ow-fill);
+	border-top-color: var(--ow-brand);
+}
+.ow .ow-spinner.ow-sm {
+	width: 12px;
+	height: 12px;
+	border-width: 1.5px;
+}
+/* Spinning, a busy button's icon steps aside. */
+.ow button[aria-busy='true']:not(.ow-more, .ow-switch, .ow-link, .ow-text, .ow-map-action, .ow-segment > button, .ow-menu > button) > .ow-icon {
+	display: none;
+}
+@keyframes ow-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ---- Segmented control: the chosen option rises out of a recessed track -------------------- */
+.ow .ow-segment {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	flex: none;
+	max-width: 100%;
+	padding: 3px;
+	border-radius: 12px;
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	font-size: 13px;
+	line-height: 18px;
+}
+.ow .ow-segment > button,
+.ow .ow-segment > a {
+	flex: 0 1 auto;
+	height: 30px;
+	padding: 0 12px;
+	gap: 4px;
+	border-radius: 9px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--ow-subtle);
+	font-size: inherit;
+	font-weight: 400;
+	text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	white-space: nowrap;
+}
+.ow .ow-segment > :is(button, a):hover {
+	background: transparent;
+	color: var(--ow-text);
+}
+.ow .ow-segment > :is(button[aria-pressed='true'], a[aria-current='page']) {
+	background: var(--ow-raise);
+	color: var(--ow-strong);
+	font-weight: 600;
+	box-shadow: var(--ow-chosen-shadow), 0 0 0 1px var(--ow-hair);
+}
+.ow .ow-segment.ow-sm {
+	border-radius: 10px;
+	font-size: 12px;
+}
+.ow .ow-segment.ow-sm > :is(button, a) {
+	height: 24px;
+	padding: 0 10px;
+	border-radius: 7px;
+}
+.ow .ow-segment.ow-full {
+	display: flex;
+	width: 100%;
+}
+.ow .ow-segment.ow-full > :is(button, a) {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* ---- Badges and tags -------------------------------------------------------------------------
+   Status reads as an outlined badge with a dot; information and a plain label are filled. */
+.ow .ow-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+	width: fit-content;
+	height: 20px;
+	padding: 0 8px;
+	border-radius: 999px;
+	background: var(--ow-recessed);
+	color: var(--ow-text);
+	font-size: 12px;
+	line-height: 16px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.ow .ow-badge[data-kind='info'] {
+	background: var(--ow-info-tint);
+	color: var(--ow-info-text);
+}
+.ow .ow-badge:is([data-kind='success'], [data-kind='warning'], [data-kind='error'], [data-kind='neutral']) {
+	background: transparent;
+	box-shadow: 0 0 0 1px var(--ow-ring);
+}
+.ow .ow-badge:is([data-kind='success'], [data-kind='warning'], [data-kind='error'], [data-kind='neutral'])::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--ow-neutral-dot);
+}
+.ow .ow-badge[data-kind='success']::before {
+	background: var(--ow-success);
+}
+.ow .ow-badge[data-kind='warning']::before {
+	background: var(--ow-warning-dot);
+}
+.ow .ow-badge[data-kind='error']::before {
+	background: var(--ow-danger);
+}
+.ow .ow-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex: none;
+	height: 20px;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: var(--ow-recessed);
+	color: var(--ow-text);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 16px;
+	white-space: nowrap;
+}
+.ow .ow-tag.ow-tag-blue {
+	background: var(--ow-brand-tint);
+	color: var(--ow-link);
+	box-shadow: none;
+}
+.ow .ow-tag .ow-icon {
+	width: 12px;
+	height: 12px;
+}
+.ow .ow-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--ow-fill);
+}
+.ow .ow-dot.good {
+	background: var(--ow-success);
+}
+.ow .ow-dot.warn {
+	background: var(--ow-warning);
+}
+.ow .ow-dot.bad {
+	background: var(--ow-danger);
+}
+
+/* A latency in its colour: green under 100 ms, orange up to 300 ms, red slower or without an answer. */
+.ow .ow-latency {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--ow-text);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.ow .ow-latency[data-tone='good'] {
+	color: var(--ow-success-text);
+}
+.ow .ow-latency[data-tone='slow'] {
+	color: var(--ow-warning-text);
+}
+.ow .ow-latency[data-tone='bad'] {
+	color: var(--ow-danger-text);
+}
+.ow .ow-latency.ow-muted {
+	color: var(--ow-subtle);
+}
+/* A node's region: its code in a small block. */
+.ow .ow-region {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 28px;
+	height: 20px;
+	border-radius: 4px;
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	color: var(--ow-strong);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 20px;
+	letter-spacing: 0.02em;
+}
+
+/* ---- Switch: a round knob on a pill, blue when on --------------------------------------------- */
+.ow button.ow-switch {
+	position: relative;
+	flex: none;
+	width: 42px;
+	height: 26px;
+	padding: 0;
+	border-radius: 13px;
+	background: var(--ow-fill);
+	box-shadow: none;
+}
+.ow button.ow-switch:hover {
+	background: var(--ow-fill);
+}
+.ow button.ow-switch::before {
+	content: '';
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+	transition: left 0.15s;
+}
+.ow button.ow-switch[aria-checked='true'],
+.ow button.ow-switch[aria-checked='true']:hover {
+	background: var(--ow-brand);
+}
+.ow button.ow-switch[aria-checked='true']::before {
+	left: 19px;
+}
+
+/* ---- Fields: recessed boxes, a blue ring when focused, a red one when wrong ------------------ */
+.ow input:where(:not([type='checkbox'], [type='radio'], [type='file'], .ow-search > input)),
+.ow select,
+.ow textarea {
+	appearance: none;
+	height: 38px;
+	min-height: 0;
+	min-width: 0;
+	width: 100%;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 10px;
+	background-color: var(--ow-recessed);
+	color: var(--ow-strong);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	font-size: 14px;
+	line-height: 20px;
+}
+.ow :is(input, select, textarea):where(:not([type='checkbox'], [type='radio'], .ow-search > input)):focus {
+	outline: none;
+	box-shadow: inset 0 0 0 1.5px var(--ow-focus);
+}
+.ow :is(input, select, textarea)[aria-invalid='true'] {
+	box-shadow: inset 0 0 0 1.5px var(--ow-danger);
+}
+.ow input::placeholder,
+.ow textarea::placeholder {
+	color: var(--ow-subtle);
+	opacity: 1;
+}
+.ow textarea {
+	height: auto;
+	min-height: 84px;
+	padding: 7px 12px;
+	resize: vertical;
+	font-family: var(--ow-mono);
+	font-size: 13px;
+}
+.ow select {
+	padding-right: 32px;
+	background-image: var(--ow-select-arrow);
+	background-position: right 10px center;
+	background-repeat: no-repeat;
+	cursor: pointer;
+}
+/* A search field: the icon, then the text, in one recessed box. */
+.ow .ow-search {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 10px;
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	color: var(--ow-subtle);
+}
+.ow .ow-search:focus-within {
+	box-shadow: inset 0 0 0 1.5px var(--ow-focus);
+}
+.ow .ow-search > input {
+	appearance: none;
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--ow-strong);
+	font-size: 13px;
+	outline: none;
+}
+.ow .ow-search.ow-search-lg {
+	height: 36px;
+}
+.ow input[type='search']::-webkit-search-decoration {
+	-webkit-appearance: none;
+}
+.ow :is(input, select).ow-sm {
+	height: 32px;
+	font-size: 13px;
+}
+.ow input[type='checkbox'] {
+	appearance: none;
+	position: static;
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	border: 0;
+	border-radius: 4px;
+	background: var(--ow-base);
+	box-shadow: inset 0 0 0 1px var(--ow-line);
+	display: inline-grid;
+	place-content: center;
+	vertical-align: middle;
+	cursor: pointer;
+}
+.ow input[type='checkbox']:checked {
+	background: var(--ow-brand);
+	box-shadow: none;
+}
+.ow input[type='checkbox']:checked::before {
+	content: '';
+	width: 9px;
+	height: 5px;
+	margin-top: -2px;
+	border: solid #fff;
+	border-width: 0 0 2px 2px;
+	transform: rotate(-45deg);
+}
+.ow input[type='file']::file-selector-button {
+	font: inherit;
+	height: 30px;
+	margin-right: 10px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--ow-recessed);
+	color: var(--ow-strong);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	cursor: pointer;
+}
+.ow input.ow-hours {
+	width: 52px;
+	height: 28px;
+	padding: 0 6px;
+	border-radius: 8px;
+	text-align: center;
+	font-size: 13px;
+	appearance: textfield;
+	-moz-appearance: textfield;
+}
+.ow input.ow-hours::-webkit-inner-spin-button,
+.ow input.ow-hours::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+.ow .ow-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+.ow .ow-field > span:first-child {
+	color: var(--ow-text);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 20px;
+}
+.ow .ow-field > small,
+.ow .ow-hint {
+	color: var(--ow-subtle);
+	font-size: 12px;
+	line-height: 1.5;
+}
+.ow .ow-field > .ow-field-error,
+.ow .ow-field-error {
+	color: var(--ow-danger-text);
+	font-size: 12px;
+	line-height: 18px;
+}
+/* A checkbox field reads as one line: the box, then its label. */
+.ow .ow-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+	line-height: 21px;
+	cursor: pointer;
+}
+
+/* ---- Layout helpers -------------------------------------------------------------------------- */
+.ow .ow-row,
+.ow .ow-actions,
+.ow .ow-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.ow .ow-row {
+	justify-content: space-between;
+}
+.ow .ow-actions,
+.ow .ow-toolbar {
+	flex-wrap: wrap;
+}
+.ow .ow-stack,
+.ow .ow-main {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+.ow .ow-main {
+	gap: 20px;
+}
+.ow .ow-spacer {
+	flex: 1;
+}
+
+/* ---- Cards ----------------------------------------------------------------------------------- */
+.ow .ow-card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+	padding: 20px;
+	border: 0;
+	border-radius: 14px;
+	background: var(--ow-base);
+	box-shadow: var(--ow-card-shadow);
+}
+/* A setting: its title and note on the left, the control on the right. */
+.ow .ow-kv {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 52px;
+	padding: 10px 0;
+	border-top: 1px solid var(--ow-hair);
+}
+.ow .ow-kv-list > .ow-kv:first-of-type {
+	border-top: 0;
+}
+.ow .ow-kv + .ow-feedback:not(:empty) {
+	padding: 0 0 10px;
+}
+.ow .ow-label {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	flex: 1 1 0;
+}
+.ow .ow-label > :first-child {
+	color: var(--ow-strong);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 21px;
+}
+.ow .ow-label > small:empty {
+	display: none;
+}
+.ow .ow-kv > :not(.ow-label) {
+	flex: none;
+}
+.ow .ow-kv-value {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ow-strong);
+	font-size: 14px;
+}
+.ow .ow-avatar {
+	width: 28px;
+	height: 28px;
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	border-radius: 8px;
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	color: var(--ow-strong);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+}
+/* A provider's logo, drawn bare; its initial on a square while there is none. */
+.ow .ow-avatar.ow-provider-logo {
+	border-radius: 10px;
+	font-weight: 700;
+}
+.ow .ow-avatar.ow-provider-logo:has(> img) {
+	background: none;
+	box-shadow: none;
+}
+.ow .ow-avatar.ow-provider-logo > img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+.ow .ow-meter {
+	height: 6px;
+	border-radius: 999px;
+	background: var(--ow-fill);
+	overflow: hidden;
+}
+.ow .ow-meter > i {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--ow-brand);
+}
+.ow .ow-meter.warn > i {
+	background: var(--ow-warning);
+}
+.ow .ow-meter.bad > i {
+	background: var(--ow-danger);
+}
+.ow .ow-skeleton {
+	display: grid;
+	gap: 10px;
+}
+.ow .ow-skeleton > i {
+	display: block;
+	height: 12px;
+	border-radius: 6px;
+	background: var(--ow-recessed);
+}
+.ow .ow-skeleton > i:first-child {
+	width: 40%;
+}
+.ow .ow-skeleton > i:nth-child(2) {
+	width: 92%;
+}
+.ow .ow-skeleton > i:nth-child(3) {
+	width: 78%;
+}
+.ow .ow-skeleton > i:nth-child(4) {
+	width: 60%;
+}
+
+/* ---- Frame: the rail of pages on the left, the page beside it ------------------------------------
+   Like the macOS client: a narrow rail, each page an icon over a short label, settings at its foot.
+   The frame fills the screen between LuCI's header and footer, and the page scrolls inside it. */
+.ow .ow-frame {
+	position: relative;
+	display: grid;
+	grid-template-columns: 76px minmax(0, 1fr);
+	height: var(--ow-height);
+}
+/* Bootstrap keeps the window's scrollbar with nothing to scroll; the frame fits the window. */
+body:has(.ow-frame) {
+	overflow-y: auto;
+}
+.ow .ow-frame::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 75px;
+	width: 1px;
+	background: var(--ow-line);
+	pointer-events: none;
+}
+.ow .ow-rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-height: 0;
+	padding: 14px 7px 12px;
+}
+.ow .ow-rail-mark {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	height: 34px;
+	margin-bottom: 10px;
+	color: var(--ow-strong);
+}
+.ow .ow-rail-mark > strong {
+	display: none;
+	font-size: 18px;
+	line-height: 26px;
+	font-weight: 600;
+}
+.ow .ow-rail-items {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+.ow .ow-rail-items > a {
+	position: relative;
+	width: 62px;
+	padding: 8px 0 6px;
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	color: var(--ow-subtle);
+	font-size: 11px;
+	line-height: 14px;
+	font-weight: 500;
+	white-space: nowrap;
+	text-decoration: none;
+}
+/* English names run longer: Subscriptions keeps inside the rail. A phone's pills size to their names. */
+@container (min-width: 651px) {
+	.ow:lang(en) .ow-rail-items > a {
+		width: 70px;
+		font-size: 10px;
+		letter-spacing: -0.1px;
+	}
+}
+.ow .ow-rail-items > a:hover {
+	color: var(--ow-text);
+	background: var(--ow-tint);
+}
+.ow .ow-rail-items > a[aria-current='page'] {
+	background: var(--ow-rail-active);
+	color: var(--ow-strong);
+}
+.ow .ow-rail-items > a[aria-current='page'] > .ow-icon {
+	color: var(--ow-rail-current);
+}
+.ow .ow-rail-items > a.ow-rail-foot {
+	margin-top: auto;
+}
+.ow .ow-rail-items > a > .ow-count {
+	position: absolute;
+	top: 4px;
+	right: 10px;
+}
+.ow .ow-count {
+	display: inline-grid;
+	place-items: center;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 8px;
+	background: var(--ow-brand);
+	color: #fff;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1;
+	font-style: normal;
+	font-variant-numeric: tabular-nums;
+}
+.ow .ow-page {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-width: 0;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 24px 32px 32px;
+}
+/* The home page lays its panel against the rail, without the page's margins. */
+.ow .ow-page.ow-flush {
+	padding: 0;
+	gap: 0;
+}
+.ow .ow-page.ow-flush > .ow-alert {
+	margin: 16px 24px 0;
+}
+/* A page's head: its title and a short note on the left, its actions on the right. */
+.ow .ow-page-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 36px;
+	min-width: 0;
+}
+.ow .ow-page-head > .ow-page-title {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+.ow .ow-page-head h1 {
+	white-space: nowrap;
+}
+.ow .ow-page-head .ow-page-note {
+	color: var(--ow-subtle);
+	font-size: 12px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ow .ow-page-head > .ow-actions {
+	flex: none;
+	flex-wrap: nowrap;
+}
+
+/* ---- Banners: the page's alert under the head, a dialog's warning at its top, the home page's
+   problem under the state -------------------------------------------------------------------------- */
+.ow .ow-banner,
+.ow .ow-alert,
+.ow .ow-modal-status,
+.ow .ow-map-problem:not(:empty) {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: var(--ow-info-tint);
+	color: var(--ow-info-text);
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.ow .ow-banner::before,
+.ow .ow-alert::before,
+.ow .ow-modal-status::before {
+	content: '';
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-top: 2px;
+	background: currentColor;
+	mask: var(--ow-banner-icon) center / contain no-repeat;
+	--ow-banner-icon: var(--ow-icon-info);
+}
+.ow :is(.ow-banner, .ow-modal-status, .ow-map-problem) > .ow-banner-text {
+	flex: 1;
+	min-width: 0;
+}
+.ow :is(.ow-banner, .ow-alert)[data-tone='warning'],
+.ow .ow-modal-status {
+	background: color-mix(in srgb, var(--ow-warning) 12%, transparent);
+	color: var(--ow-warning-text);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ow-warning) 28%, transparent);
+}
+.ow :is(.ow-banner, .ow-alert)[data-tone='warning']::before,
+.ow .ow-modal-status::before {
+	--ow-banner-icon: var(--ow-icon-warning);
+}
+.ow :is(.ow-banner, .ow-alert)[data-tone='error'],
+.ow .ow-map-problem:not(:empty) {
+	background: color-mix(in srgb, var(--ow-danger) 12%, transparent);
+	color: var(--ow-danger-text);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ow-danger) 28%, transparent);
+}
+.ow :is(.ow-banner, .ow-alert)[data-tone='error']::before {
+	--ow-banner-icon: var(--ow-icon-error);
+}
+.ow .ow-banner.ow-sm,
+.ow .ow-modal-status,
+.ow .ow-map-problem:not(:empty) {
+	align-items: center;
+	padding: 8px 10px 8px 12px;
+}
+.ow .ow-banner.ow-sm::before,
+.ow .ow-modal-status::before {
+	margin-top: 0;
+}
+.ow .ow-map-problem[data-tone]::before {
+	margin-right: 0;
+}
+/* A banner's button is an ordinary secondary one, not in the banner's colour. */
+.ow :is(.ow-banner, .ow-alert, .ow-modal-status, .ow-map-problem) button:not(.ow-link) {
+	height: 28px;
+	margin-left: auto;
+	padding: 0 10px;
+	border-radius: 8px;
+	background: var(--ow-raise);
+	color: var(--ow-strong);
+	box-shadow: inset 0 0 0 1px var(--ow-line);
+	font-size: 12px;
+	font-weight: 500;
+}
+
+/* ---- Empty state: an icon in a recessed square, a title, a line, then the way on ------------- */
+.ow .ow-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 32px 24px;
+	border-radius: 14px;
+	background: var(--ow-base);
+	box-shadow: var(--ow-card-shadow);
+	color: var(--ow-text);
+	text-align: center;
+}
+.ow .ow-empty-state > .ow-icon {
+	box-sizing: content-box;
+	width: 20px;
+	height: 20px;
+	margin-bottom: 4px;
+	padding: 12px;
+	border-radius: 12px;
+	background: var(--ow-recessed);
+	color: var(--ow-subtle);
+}
+.ow .ow-empty-state > div {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+}
+.ow .ow-empty-state strong {
+	color: var(--ow-strong);
+	font-size: 15px;
+	line-height: 22px;
+	font-weight: 600;
+}
+.ow .ow-empty-state p {
+	max-width: 360px;
+	color: var(--ow-subtle);
+	font-size: 13px;
+	line-height: 1.5;
+}
+.ow .ow-empty-state > button {
+	margin-top: 6px;
+}
+.ow .ow-empty-state.ow-flat {
+	background: none;
+	box-shadow: none;
+	border-radius: 0;
+	padding: 24px 16px;
+}
+.ow .ow-empty {
+	padding: 20px 8px;
+	color: var(--ow-subtle);
+	text-align: center;
+	font-size: 13px;
+	grid-column: 1 / -1;
+}
+
+/* ---- Loading: another page shows a moving bar over the last one, or a spinner the first time -- */
+.ow .ow-loading-bar {
+	display: none;
+}
+.ow .ow-page[data-loading] > .ow-loading-bar {
+	display: block;
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 5;
+	height: 2px;
+	background: linear-gradient(90deg, transparent, var(--ow-brand), transparent) 0 0 / 40% 100% no-repeat;
+	animation: ow-loading 1.1s ease-in-out infinite;
+}
+.ow .ow-page[data-loading] > .ow-main {
+	opacity: 0.55;
+}
+.ow .ow-page-loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 240px;
+	color: var(--ow-subtle);
+	font-size: 13px;
+}
+@keyframes ow-loading {
+	from {
+		background-position: -67% 0;
+	}
+	to {
+		background-position: 167% 0;
+	}
+}
+
+/* ---- Toast: a short outcome, bottom right --------------------------------------------------- */
+.ow .ow-toasts {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 2147483000;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: min(400px, calc(100vw - 32px));
+	pointer-events: none;
+}
+.ow .ow-toast {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	border-radius: 14px;
+	background: var(--ow-raise);
+	color: var(--ow-text);
+	box-shadow: 0 0 0 1px var(--ow-line), var(--ow-shadow);
+	pointer-events: auto;
+	animation: ow-toast-in 0.2s ease-out;
+}
+.ow .ow-toast-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--ow-success);
+	color: #fff;
+}
+.ow .ow-toast > div {
+	display: grid;
+	gap: 1px;
+	flex: 1;
+	min-width: 0;
+}
+.ow .ow-toast strong {
+	color: var(--ow-strong);
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 600;
+}
+.ow .ow-toast > div > span {
+	color: var(--ow-subtle);
+	font-size: 12px;
+	line-height: 18px;
+}
+.ow .ow-toast > button {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border-radius: 4px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--ow-subtle);
+}
+@keyframes ow-toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+/* ---- Dialogs: three widths, a fixed head and foot, the body scrolls between ---------------------
+   400 for a question, 480 for a form, 600 for a list or a flow of steps. The foot is 取消 and one
+   main button on the right, a secondary action as text on the left. On a phone it is a sheet. */
+.ow dialog.ow-modal {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	transform: none;
+	height: fit-content;
+	width: min(480px, calc(100vw - 32px));
+	max-width: calc(100vw - 32px);
+	max-height: calc(100dvh - 160px);
+	min-height: 0;
+	overflow: hidden;
+	padding: 0;
+	border: 0;
+	border-radius: 16px;
+	background: var(--ow-raise);
+	color: var(--ow-text);
+	font: inherit;
+	box-shadow: 0 0 0 1px var(--ow-line), var(--ow-modal-shadow);
+}
+.ow dialog.ow-modal.ow-s {
+	width: min(400px, calc(100vw - 32px));
+}
+.ow dialog.ow-modal.ow-l {
+	width: min(600px, calc(100vw - 32px));
+}
+.ow dialog.ow-modal:focus {
+	outline: none;
+}
+.ow dialog.ow-modal[open] {
+	display: flex;
+	flex-direction: column;
+}
+.ow .ow-modal::backdrop {
+	background: var(--ow-scrim);
+}
+.ow .ow-modal-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	flex: none;
+	padding: 18px 20px 0;
+}
+.ow .ow-modal.ow-s .ow-modal-head {
+	padding-top: 20px;
+}
+.ow .ow-modal-head > div {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	padding-top: 2px;
+}
+.ow .ow-modal-head h2 {
+	font-size: 16px;
+	line-height: 24px;
+	overflow-wrap: anywhere;
+}
+.ow .ow-modal-head p {
+	color: var(--ow-subtle);
+	font-size: 13px;
+	line-height: 19px;
+}
+.ow .ow-modal.ow-s .ow-modal-head > div {
+	gap: 8px;
+}
+.ow .ow-modal.ow-s .ow-modal-head p {
+	font-size: 14px;
+	line-height: 21px;
+}
+/* A question asked in place of a dialog reads as its body, below the title. */
+.ow .ow-modal[data-asking] .ow-modal-head > div {
+	gap: 16px;
+}
+.ow .ow-modal[data-asking] .ow-modal-head p {
+	color: var(--ow-text);
+	font-size: 14px;
+	line-height: 21px;
+}
+/* A flow's place: a bar a step, then 第 n 步，共 m 步 · its name. */
+.ow .ow-steps {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ow-subtle);
+	font-size: 12px;
+	line-height: 18px;
+}
+.ow .ow-steps > span:first-child {
+	display: flex;
+	gap: 4px;
+}
+.ow .ow-steps i {
+	width: 18px;
+	height: 4px;
+	border-radius: 2px;
+	background: var(--ow-fill);
+}
+.ow .ow-steps i.on {
+	background: var(--ow-brand);
+}
+.ow .ow-modal-body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-height: 0;
+	padding: 16px 20px 20px;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.ow .ow-modal.ow-s .ow-modal-body {
+	padding-top: 8px;
+}
+.ow .ow-modal-body > .ow-stack,
+.ow .ow-modal-body > form {
+	gap: 14px;
+}
+.ow button:is(.ow-close, .ow-back) {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--ow-subtle);
+}
+.ow button.ow-back {
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	color: var(--ow-strong);
+}
+.ow button.ow-close:hover {
+	background: var(--ow-tint);
+	color: var(--ow-text);
+}
+/* The foot stays in view while a long body scrolls under it. */
+.ow .ow-modal-foot {
+	position: sticky;
+	bottom: -20px;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin: -10px -20px -20px;
+	padding: 16px 20px 20px;
+	background: var(--ow-raise);
+}
+.ow .ow-modal-body[data-more] .ow-modal-foot::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 100%;
+	height: 24px;
+	background: linear-gradient(transparent, var(--ow-raise));
+	pointer-events: none;
+}
+.ow .ow-modal-foot > button {
+	min-width: 112px;
+}
+.ow .ow-modal-foot > button.ow-text {
+	min-width: 0;
+	margin-right: auto;
+	padding: 0 6px;
+	background: none;
+	box-shadow: none;
+	font-weight: 500;
+}
+.ow .ow-modal-foot > button.ow-text.ow-quiet-danger {
+	color: var(--ow-danger-text);
+}
+.ow .ow-modal.ow-s .ow-modal-foot > button:not(.ow-text) {
+	flex: 1;
+}
+.ow .ow-sheet-grip {
+	display: none;
+}
+.ow .ow-picker {
+	display: flex;
+	flex-direction: column;
+	max-height: 40vh;
+	overflow: auto;
+	padding: 4px 12px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 1px var(--ow-line);
+}
+.ow .ow-picker > label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 8px 0;
+	border-top: 1px solid var(--ow-hair);
+	cursor: pointer;
+}
+.ow .ow-picker > label:first-child {
+	border-top: 0;
+}
+.ow .ow-picker > label > small {
+	margin-left: auto;
+}
+/* What a question changes: a short list of rows, each its subject on the left and the change on the right. */
+.ow .ow-facts {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0 14px;
+	border-radius: 12px;
+	background: var(--ow-base);
+	box-shadow: inset 0 0 0 1px var(--ow-line);
+}
+.ow .ow-facts > div {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	min-height: 44px;
+	padding: 8px 0;
+	border-top: 1px solid var(--ow-hair);
+}
+.ow .ow-facts > div:first-child {
+	border-top: 0;
+}
+.ow .ow-facts dt {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+	color: var(--ow-strong);
+	font-size: 14px;
+	font-weight: 500;
+}
+.ow .ow-facts dt small {
+	font-weight: 400;
+}
+.ow .ow-facts dd {
+	flex: none;
+	margin: 0;
+	color: var(--ow-strong);
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.ow .ow-inline-field {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.ow .ow-inline-field > input {
+	flex: 1;
+	min-width: 0;
+}
+.ow .ow-environment {
+	display: flex;
+	flex-direction: column;
+	padding: 0 14px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 1px var(--ow-line);
+}
+.ow .ow-environment > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 44px;
+	padding: 8px 0;
+	border-top: 1px solid var(--ow-hair);
+}
+.ow .ow-environment > div:first-child {
+	border-top: 0;
+}
+.ow .ow-environment > div > span {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	color: var(--ow-strong);
+	font-weight: 500;
+}
+.ow .ow-environment > div > span > small {
+	font-weight: 400;
+}
+.ow .ow-environment > div > strong {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 6px;
+	color: var(--ow-strong);
+	font-weight: 400;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+
+/* ---- Inline feedback -------------------------------------------------------------------------
+   A line under the row, card or control whose action it reports (dom.js feedback()), in place of
+   the alert at the top of the page. Empty, it is hidden only visually, so screen readers keep the
+   live region and announce what is written into it, and it takes no room: not even a flex or grid
+   gap. The tone is named by an icon as well as a colour, and the words say what happened. */
+.ow .ow-feedback {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ow-subtle);
+	overflow-wrap: anywhere;
+}
+.ow .ow-feedback:empty {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+.ow .ow-feedback:not(:empty) {
+	width: 100%;
+}
+.ow :is(.ow-feedback, .ow-muted)[data-tone='error'] {
+	color: var(--ow-danger-text);
+}
+.ow .ow-muted[data-tone='error'] details > :not(summary) {
+	color: var(--ow-subtle);
+}
+.ow .ow-feedback[data-tone='done'] {
+	color: var(--ow-success-text);
+}
+.ow .ow-feedback[data-tone]::before {
+	content: '';
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	margin-right: 6px;
+	vertical-align: -2px;
+	background: var(--ow-danger);
+	mask: var(--ow-icon-error) center / contain no-repeat;
+}
+.ow .ow-feedback[data-tone='done']::before {
+	background: var(--ow-success);
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M8.5 12.5l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
+}
+.ow .ow-feedback > button.ow-link {
+	vertical-align: baseline;
+}
+.ow details > summary {
+	cursor: pointer;
+}
+.ow .ow-warn-text {
+	color: var(--ow-warning-text);
+}
+
+/* ---- Menus: the ⋯ of a row, the ▾ of a button --------------------------------------------------
+   What is rare or removes something waits in a menu; removing sits last, in red, after a line. */
+.ow button.ow-more {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border-radius: 8px;
+	color: var(--ow-strong);
+}
+.ow button.ow-more[aria-expanded='true'] {
+	box-shadow: inset 0 0 0 1.5px var(--ow-brand);
+	color: var(--ow-link);
+}
+.ow .ow-menu {
+	position: fixed;
+	z-index: 20;
+	display: flex;
+	flex-direction: column;
+	min-width: 180px;
+	max-width: min(320px, calc(100vw - 16px));
+	padding: 6px;
+	border-radius: 12px;
+	background: var(--ow-raise);
+	box-shadow: 0 0 0 1px var(--ow-line), var(--ow-shadow);
+}
+.ow .ow-menu > hr {
+	height: 1px;
+	margin: 4px 6px;
+	border: 0;
+	background: var(--ow-hair);
+}
+.ow .ow-menu > button {
+	justify-content: flex-start;
+	gap: 10px;
+	height: 34px;
+	padding: 0 10px;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--ow-strong);
+	font-weight: 400;
+}
+.ow .ow-menu > button:is(:hover, :focus-visible) {
+	background: var(--ow-recessed);
+	outline: none;
+}
+.ow .ow-menu > button > .ow-icon {
+	color: var(--ow-subtle);
+}
+/* A menu whose items lead with an icon is wider. */
+.ow .ow-menu:has(> button > .ow-icon:first-child) {
+	min-width: 220px;
+}
+.ow .ow-menu > button > .ow-icon.ow-check {
+	margin-left: auto;
+	color: var(--ow-link);
+}
+.ow .ow-menu > button.ow-quiet-danger {
+	color: var(--ow-danger-text);
+}
+.ow .ow-menu > button[aria-disabled='true'] {
+	opacity: 0.45;
+	cursor: default;
+}
+.ow .ow-menu > button > small {
+	margin-left: auto;
+	padding-left: 12px;
+}
+
+/* ---- Phone width: the plugin panel at 650px or less ------------------------------------------
+   The rail becomes the brand over a row of pills; a dialog rises from the bottom as a sheet. */
+@container (max-width: 650px) {
+	.ow .ow-wide-only {
+		display: none;
+	}
+	.ow .ow-phone-only {
+		display: inline;
+	}
+	/* A phone scrolls the whole page, the tabs with it. */
+	.ow .ow-frame {
+		grid-template-columns: minmax(0, 1fr);
+		height: auto;
+	}
+	.ow .ow-page {
+		overflow-y: visible;
+	}
+	.ow .ow-frame::before {
+		display: none;
+	}
+	.ow .ow-rail {
+		position: static;
+		align-items: stretch;
+		gap: 12px;
+		height: auto;
+		min-height: 0;
+		padding: 16px 16px 0;
+	}
+	.ow .ow-rail-mark {
+		justify-content: flex-start;
+		height: 26px;
+		margin: 0;
+	}
+	.ow .ow-rail-mark > strong {
+		display: block;
+	}
+	.ow .ow-rail-items {
+		flex-direction: row;
+		gap: 6px;
+		margin: 0 -16px;
+		padding: 0 16px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.ow .ow-rail-items::-webkit-scrollbar {
+		display: none;
+	}
+	.ow .ow-rail-items > a,
+	.ow .ow-rail-items > a.ow-rail-foot {
+		flex: none;
+		flex-direction: row;
+		gap: 4px;
+		width: auto;
+		height: 30px;
+		margin: 0;
+		padding: 0 12px;
+		border-radius: 999px;
+		background: var(--ow-recessed);
+		font-size: 13px;
+		line-height: 18px;
+		font-weight: 400;
+	}
+	.ow .ow-rail-items > a[aria-current='page'] {
+		background: var(--ow-rail-active);
+		color: var(--ow-link);
+		font-weight: 600;
+	}
+	.ow .ow-rail-items > a > .ow-icon {
+		display: none;
+	}
+	.ow .ow-rail-items > a > .ow-count {
+		position: static;
+	}
+	.ow .ow-page,
+	.ow .ow-page.ow-flush {
+		gap: 12px;
+		padding: 12px 16px 16px;
+	}
+	.ow .ow-page.ow-flush > .ow-alert {
+		margin: 0;
+	}
+	.ow .ow-page-head h1 {
+		font-size: 18px;
+		line-height: 26px;
+	}
+	.ow .ow-page-head .ow-page-note {
+		display: none;
+	}
+	.ow .ow-card {
+		padding: 16px;
+	}
+	.ow .ow-toasts {
+		right: 16px;
+		left: 16px;
+		width: auto;
+	}
+	.ow dialog.ow-modal,
+	.ow dialog.ow-modal:is(.ow-s, .ow-l) {
+		inset: auto 0 0;
+		width: 100vw;
+		max-width: 100vw;
+		max-height: 85dvh;
+		margin: 0;
+		border-radius: 22px 22px 0 0;
+		box-shadow: 0 -1px 0 var(--ow-line), 0 -16px 40px rgb(0 0 0 / 0.35);
+	}
+	.ow .ow-sheet-grip {
+		display: block;
+		flex: none;
+		width: 36px;
+		height: 5px;
+		margin: 8px auto 0;
+		border-radius: 3px;
+		background: var(--ow-fill);
+		touch-action: none;
+	}
+	.ow .ow-modal-head,
+	.ow .ow-modal.ow-s .ow-modal-head {
+		padding: 18px 18px 0;
+	}
+	.ow .ow-modal-head h2 {
+		font-size: 17px;
+	}
+	.ow .ow-modal-body {
+		padding: 12px 18px 26px;
+	}
+	.ow .ow-modal-foot {
+		bottom: -26px;
+		flex-direction: column;
+		align-items: stretch;
+		margin: -8px -18px -26px;
+		padding: 14px 18px 26px;
+	}
+	.ow .ow-modal-foot > button,
+	.ow .ow-modal.ow-s .ow-modal-foot > button:not(.ow-text) {
+		flex: none;
+		width: 100%;
+		min-width: 0;
+		height: 46px;
+		border-radius: 12px;
+		font-size: 15px;
+	}
+	.ow .ow-modal-foot > :is(.ow-primary, .ow-danger) {
+		order: -1;
+	}
+	.ow .ow-modal-foot > button.ow-text {
+		order: 1;
+		margin: 0;
+		height: 40px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ow * {
+		scroll-behavior: auto !important;
+		transition: none !important;
+		animation: none !important;
+	}
+}
+/* The narrowest phones keep all six pills in view. */
+@container (max-width: 360px) {
+	.ow .ow-rail-items {
+		gap: 4px;
+	}
+	.ow .ow-rail-items > a,
+	.ow .ow-rail-items > a.ow-rail-foot {
+		padding: 0 7px;
+	}
+}

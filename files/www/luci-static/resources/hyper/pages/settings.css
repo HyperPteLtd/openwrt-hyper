@@ -1,0 +1,339 @@
+/* 设置 and 设备: lists of rows on a card. Settings stay one column of 720 until a wide screen lays
+   their groups side by side; devices become cards there. */
+.ow .ow-list {
+	min-width: 0;
+	padding: 0 16px;
+	border-radius: 12px;
+	background: var(--ow-base);
+	box-shadow: var(--ow-card-shadow);
+}
+.ow .ow-list > .ow-kv {
+	min-height: 56px;
+}
+.ow .ow-settings .ow-list > .ow-kv {
+	padding: 11px 0;
+}
+.ow .ow-list > .ow-kv:first-child {
+	border-top: 0;
+}
+.ow .ow-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	max-width: 720px;
+}
+.ow .ow-set-group {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.ow .ow-set-group > h2 {
+	padding: 0 4px;
+	font-size: 14px;
+	line-height: 28px;
+	font-weight: 600;
+}
+.ow button.ow-link > .ow-icon {
+	margin-left: 2px;
+}
+.ow .ow-page-foot {
+	padding: 0 4px;
+}
+.ow .ow-needs {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.ow .ow-needs > h3 {
+	font-size: 14px;
+}
+.ow .ow-needs > p {
+	color: var(--ow-subtle);
+	font-size: 13px;
+}
+.ow .ow-code {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 8px 8px 12px;
+	border-radius: 10px;
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	color: var(--ow-strong);
+	font-size: 12px;
+	line-height: 18px;
+}
+.ow .ow-code > code {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.ow .ow-checking {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--ow-subtle);
+	font-weight: 400;
+}
+
+/* Hours between automatic updates, typed in the row's note. */
+.ow .ow-interval {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.ow .ow-interval > .ow-feedback:not(:empty) {
+	flex-basis: 100%;
+}
+/* The DNS dialog: the servers in their order, the common ones to pick, an address to add. */
+.ow .ow-upstreams {
+	display: flex;
+	flex-direction: column;
+	padding: 0 14px;
+	border-radius: 12px;
+	background: var(--ow-base);
+	box-shadow: inset 0 0 0 1px var(--ow-line);
+}
+.ow .ow-upstream {
+	display: grid;
+	grid-template-columns: 20px 12px minmax(0, 1fr) 28px;
+	align-items: center;
+	gap: 10px;
+	min-height: 52px;
+	padding: 8px 0;
+	border-top: 1px solid var(--ow-hair);
+}
+.ow .ow-upstream:first-child {
+	border-top: 0;
+}
+.ow .ow-upstream.is-dragging {
+	opacity: 0.45;
+}
+.ow button.ow-grip {
+	width: 20px;
+	height: 28px;
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--ow-subtle);
+	cursor: grab;
+}
+.ow .ow-upstream > span:nth-child(3) {
+	display: grid;
+	gap: 1px;
+	min-width: 0;
+}
+.ow .ow-upstream code {
+	color: var(--ow-strong);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+/* 添加服务器: the field, its arrow, and the common servers under it. */
+.ow .ow-combo {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.ow .ow-combo > input {
+	padding-right: 36px;
+}
+.ow button.ow-combo-toggle {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--ow-subtle);
+}
+.ow .ow-combo-list {
+	display: flex;
+	flex-direction: column;
+	max-height: 240px;
+	padding: 6px;
+	overflow: auto;
+	border-radius: 12px;
+	background: var(--ow-raise);
+	box-shadow: 0 0 0 1px var(--ow-line), var(--ow-shadow);
+}
+.ow .ow-combo-option {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 4px 10px;
+	border-radius: 8px;
+	cursor: pointer;
+}
+.ow .ow-combo-option:hover,
+.ow .ow-combo-option[data-active] {
+	background: var(--ow-recessed);
+}
+.ow .ow-combo-option > span {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+}
+.ow .ow-combo-option strong {
+	color: var(--ow-strong);
+	font-size: 13px;
+	font-weight: 500;
+}
+.ow .ow-combo-option small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ow .ow-combo-option > .ow-icon {
+	color: var(--ow-link);
+}
+
+/* ---- Devices ---------------------------------------------------------------------------------- */
+.ow .ow-default-label {
+	color: var(--ow-strong);
+	font-size: 13px;
+	font-weight: 600;
+}
+.ow .ow-device-search {
+	flex: 0 1 280px;
+}
+.ow .ow-device + .ow-device {
+	border-top: 1px solid var(--ow-hair);
+}
+.ow .ow-device-row {
+	display: grid;
+	grid-template-columns: 12px minmax(0, 1fr) auto 132px 28px;
+	grid-template-areas: 'dot name seen way go' 'dot address seen way go';
+	align-items: center;
+	column-gap: 12px;
+	row-gap: 1px;
+	min-height: 56px;
+	padding: 8px 0;
+}
+.ow .ow-device-row > .ow-dot {
+	grid-area: dot;
+}
+.ow .ow-device-name {
+	grid-area: name;
+	min-width: 0;
+	color: var(--ow-strong);
+	font-size: 14px;
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ow .ow-device-address {
+	grid-area: address;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ow .ow-device-seen {
+	grid-area: seen;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+.ow .ow-device-today {
+	color: var(--ow-strong);
+	font-weight: 500;
+}
+.ow .ow-device-way {
+	grid-area: way;
+	justify-self: end;
+}
+.ow .ow-device-row > button {
+	grid-area: go;
+	justify-self: end;
+	color: var(--ow-subtle);
+}
+.ow button.ow-default-way {
+	gap: 4px;
+	height: 28px;
+	padding: 0 8px 0 10px;
+	border-radius: 8px;
+	background: none;
+	box-shadow: none;
+	color: var(--ow-subtle);
+	font-size: 12px;
+	font-weight: 400;
+}
+.ow button.ow-default-way:hover,
+.ow button.ow-default-way[aria-expanded='true'] {
+	background: var(--ow-tint);
+	color: var(--ow-text);
+}
+.ow .ow-device > .ow-feedback:not(:empty) {
+	padding-bottom: 8px;
+}
+.ow .ow-device-list > .ow-empty-state {
+	padding: 32px 16px;
+}
+
+@container (min-width: 1500px) {
+	.ow .ow-settings {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+		align-items: start;
+		max-width: none;
+	}
+}
+@container (min-width: 1600px) {
+	.ow .ow-device-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+		gap: 12px;
+		padding: 0;
+		background: none;
+		box-shadow: none;
+	}
+	.ow .ow-device + .ow-device {
+		border-top: 0;
+	}
+	.ow .ow-device {
+		padding: 14px 16px;
+		border-radius: 14px;
+		background: var(--ow-base);
+		box-shadow: var(--ow-card-shadow);
+	}
+	/* A card: the device and the way to its connections, its address, then today's traffic and the
+	   way it goes. */
+	.ow .ow-device-row {
+		grid-template-columns: 8px minmax(0, 1fr) auto;
+		grid-template-areas: 'dot name go' 'address address address' 'seen seen way';
+		row-gap: 2px;
+		column-gap: 8px;
+		min-height: 0;
+		padding: 0;
+	}
+	.ow .ow-device-address {
+		padding-right: 4px;
+	}
+	.ow .ow-device-seen,
+	.ow .ow-device-way {
+		margin-top: 10px;
+	}
+	.ow .ow-device-seen {
+		text-align: left;
+	}
+}
+@container (max-width: 650px) {
+	.ow .ow-devices-page .ow-page-head {
+		flex-wrap: wrap;
+	}
+	.ow .ow-device-row {
+		grid-template-columns: 10px minmax(0, 1fr) auto 28px;
+		grid-template-areas: 'dot name way go' 'dot address way go';
+	}
+	.ow .ow-device-seen {
+		display: none;
+	}
+	.ow .ow-device-search {
+		flex-basis: 100%;
+	}
+}

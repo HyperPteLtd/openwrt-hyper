@@ -1,0 +1,54 @@
+{
+  "hyper": {
+    "description": "Manage Hyper routing on this router",
+    "read": {
+      "ubus": {
+        "hyper": [
+          "environment",
+          "devices",
+          "device_traffic",
+          "network_preferences",
+          "custom_rules",
+          "plugin_check",
+          "traffic",
+          "latencies",
+          "status",
+          "groups",
+          "live_groups",
+          "logs",
+          "connections",
+          "rule_hits",
+          "rule_test",
+          "providers",
+          "task",
+          "subscription_read",
+          "kernel_read",
+          "conflicts"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "hyper": [
+          "health_check",
+          "repair",
+          "save_network",
+          "save_rules",
+          "plugin_update",
+          "test_nodes",
+          "cancel_tests",
+          "start",
+          "stop",
+          "mode",
+          "source",
+          "policy",
+          "select_node",
+          "clear",
+          "subscription_write",
+          "source_url",
+          "kernel_write"
+        ]
+      }
+    }
+  }
+}

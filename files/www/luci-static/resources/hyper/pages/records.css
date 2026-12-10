@@ -1,0 +1,607 @@
+/* 活动: the page's two tabs, 连接 and 日志, with 实时跟随; the filters and ⋯; then the list in a card that
+   scrolls on its own, so looking back down it can pause the follow. A connection's details open at the
+   right: over the table, or beside it on a wide screen. */
+.ow .ow-records-page {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+.ow .ow-records-tools {
+	gap: 16px;
+	flex-wrap: nowrap;
+}
+.ow .ow-follow {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ow-text);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.ow .ow-follow-note:empty {
+	display: none;
+}
+.ow .ow-records-toolbar {
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: nowrap;
+}
+.ow .ow-records-filters {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+.ow .ow-records-toolbar > .ow-records-filters {
+	flex: 0 1 auto;
+}
+.ow .ow-records-filters > select {
+	width: 124px;
+	height: 30px;
+	flex: none;
+	border-radius: 6px;
+	font-size: 13px;
+}
+.ow .ow-records-filters > .ow-search {
+	flex: 0 1 260px;
+	min-width: 160px;
+}
+.ow .ow-records-page[data-page='logs'] .ow-records-filters > .ow-search {
+	flex-basis: 280px;
+}
+.ow .ow-records-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	align-items: start;
+}
+.ow .ow-records {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow: hidden;
+	border-radius: 14px;
+	background: var(--ow-base);
+	box-shadow: var(--ow-card-shadow);
+}
+.ow .ow-connections [data-column] {
+	display: none;
+}
+.ow .ow-records-scroll {
+	max-height: max(360px, calc(var(--ow-height) - 292px));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.ow .ow-records-chip {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--ow-hair);
+}
+.ow .ow-filter-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 4px 0 10px;
+	border-radius: 999px;
+	background: var(--ow-brand-tint);
+	box-shadow: inset 0 0 0 1px var(--ow-brand);
+	color: var(--ow-link);
+	font-size: 13px;
+}
+.ow button.ow-chip-x {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border-radius: 999px;
+	background: transparent;
+	box-shadow: none;
+	color: inherit;
+}
+.ow .ow-records-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 48px;
+	padding: 10px 16px;
+	border-top: 1px solid var(--ow-hair);
+}
+.ow button.ow-latest {
+	position: absolute;
+	left: 50%;
+	bottom: 60px;
+	transform: translateX(-50%);
+	background: var(--ow-raise);
+	box-shadow: 0 0 0 1px var(--ow-line), 0 12px 24px -12px rgb(0 0 0 / 0.35);
+	z-index: 2;
+}
+
+/* ---- Logs ------------------------------------------------------------------------------------- */
+.ow .ow-records-page .ow-log {
+	border-top: 1px solid var(--ow-hair);
+}
+.ow .ow-records-page .ow-log:first-child {
+	border-top: 0;
+}
+.ow .ow-records-page .ow-log > summary {
+	display: grid;
+	grid-template-columns: 150px 70px minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 12px;
+	padding: 11px 16px;
+	font-size: 13px;
+	line-height: 20px;
+	list-style: none;
+}
+.ow .ow-records-page .ow-log > summary::-webkit-details-marker {
+	display: none;
+}
+.ow .ow-records-page .ow-log > summary:hover {
+	background: var(--ow-head);
+}
+.ow .ow-records-page .ow-log[data-level='warn'] {
+	box-shadow: inset 3px 0 0 var(--ow-warning);
+}
+.ow .ow-records-page .ow-log[data-level='error'] {
+	box-shadow: inset 3px 0 0 var(--ow-danger);
+}
+.ow .ow-records-page .ow-log[open] {
+	background: var(--ow-brand-tint);
+}
+.ow .ow-records-page .ow-log time {
+	color: var(--ow-subtle);
+	font-size: 13px;
+}
+.ow .ow-log-message {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	color: var(--ow-strong);
+	overflow-wrap: anywhere;
+}
+.ow .ow-log-source {
+	color: var(--ow-subtle);
+	white-space: nowrap;
+}
+.ow .ow-log-more {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 0 16px 11px calc(16px + 150px + 12px + 70px + 12px);
+	font-size: 12px;
+}
+.ow .ow-log-detail {
+	display: block;
+	color: var(--ow-text);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
+/* ---- Connections ------------------------------------------------------------------------------- */
+.ow .ow-table {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+	border: 0;
+	margin: 0;
+}
+.ow .ow-connections th,
+.ow .ow-connections td {
+	padding: 8px 16px;
+	border: 0;
+	border-top: 1px solid var(--ow-hair);
+	background: transparent;
+	color: var(--ow-text);
+	font-size: 14px;
+	text-align: left;
+	vertical-align: middle;
+	overflow-wrap: anywhere;
+}
+.ow .ow-connections thead th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	height: 40px;
+	border-top: 0;
+	border-bottom: 1px solid var(--ow-line);
+	background: var(--ow-host);
+	background-image: linear-gradient(var(--ow-head), var(--ow-head)), linear-gradient(var(--ow-base), var(--ow-base));
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.ow .ow-connections tbody tr:first-child td {
+	border-top: 0;
+}
+.ow .ow-connections td {
+	height: 52px;
+}
+.ow .ow-connections tbody tr {
+	cursor: pointer;
+}
+.ow .ow-connections tbody tr:hover td {
+	background: var(--ow-head);
+}
+.ow .ow-connections tbody tr[aria-selected='true'] td {
+	background: var(--ow-brand-tint);
+}
+.ow .ow-connections tbody tr:focus-visible {
+	outline: 2px solid var(--ow-brand);
+	outline-offset: -2px;
+}
+.ow .ow-connections td:nth-child(1) .ow-mono {
+	color: var(--ow-subtle);
+}
+.ow .ow-connections td:nth-child(4) strong {
+	color: var(--ow-strong);
+	font-weight: 500;
+}
+.ow .ow-two {
+	display: grid;
+	gap: 1px;
+	min-width: 0;
+}
+.ow .ow-two > strong {
+	color: var(--ow-strong);
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ow .ow-target {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.ow .ow-target > .ow-mono {
+	min-width: 0;
+	color: var(--ow-strong);
+	font-size: 13px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* The columns as the boards set them; 目标 takes one and a half times what 命中规则 takes. The table
+   is the plugin's width less the rail and the page's margins (140 px). */
+.ow .ow-connections th:nth-child(1) {
+	width: 100px;
+}
+.ow .ow-connections th:nth-child(2) {
+	width: 170px;
+}
+.ow .ow-connections th:nth-child(3) {
+	width: calc((100cqw - 754px) * 0.6);
+}
+.ow .ow-connections th:nth-child(4) {
+	width: 112px;
+}
+.ow .ow-connections th:nth-child(5) {
+	width: 140px;
+}
+.ow .ow-connections th:nth-child(7) {
+	width: 110px;
+}
+.ow .ow-connections th:nth-child(8) {
+	width: 80px;
+}
+.ow .ow-connections th:nth-child(9) {
+	width: 92px;
+}
+.ow .ow-connections [data-column] {
+	white-space: nowrap;
+}
+.ow .ow-connections td[data-result='failed'] {
+	color: var(--ow-danger-text);
+}
+
+/* ---- Connection details, beside the list ------------------------------------------------------- */
+.ow .ow-drawer {
+	position: fixed;
+	top: var(--ow-top);
+	right: 0;
+	bottom: 0;
+	z-index: 1000;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: min(440px, 100vw);
+	padding: 20px 24px;
+	overflow-y: auto;
+	background: var(--ow-raise);
+	box-shadow: 0 0 0 1px var(--ow-line), -24px 0 48px -28px rgb(0 0 0 / 0.35);
+}
+.ow .ow-drawer:focus {
+	outline: none;
+}
+.ow .ow-drawer-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+.ow .ow-drawer-head > div {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+.ow .ow-drawer-head h2 {
+	font-size: 15px;
+	line-height: 22px;
+	overflow-wrap: anywhere;
+}
+.ow .ow-facts-list .ow-kv {
+	min-height: 44px;
+	padding: 8px 0;
+}
+.ow .ow-facts-list .ow-kv > .ow-muted {
+	font-size: 13px;
+}
+.ow .ow-facts-list .ow-kv-value {
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	text-align: right;
+}
+.ow .ow-drawer-rule {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding-top: 16px;
+	border-top: 1px solid var(--ow-line);
+}
+.ow .ow-drawer-rule > h3 {
+	font-size: 16px;
+	line-height: 24px;
+}
+.ow .ow-drawer-rule > button.ow-primary {
+	width: 100%;
+	height: 40px;
+}
+.ow .ow-drawer-rule > .ow-field > span:first-child {
+	font-weight: 600;
+}
+.ow .ow-rule-preview {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: var(--ow-recessed);
+	box-shadow: inset 0 0 0 1px var(--ow-hair);
+	min-width: 0;
+}
+.ow .ow-rule-preview > code {
+	min-width: 0;
+	color: var(--ow-strong);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+@container (min-width: 1700px) {
+	.ow .ow-connections [data-column] {
+		display: table-cell;
+	}
+	.ow .ow-connections th:nth-child(2) {
+		width: 180px;
+	}
+	.ow .ow-connections th:nth-child(3) {
+		width: calc((100cqw - 976px) * 1.6 / 2.6);
+	}
+	.ow .ow-records-body:has(> .ow-drawer:not([hidden])) .ow-connections th:nth-child(3) {
+		width: calc((100cqw - 1432px) * 1.6 / 2.6);
+	}
+	.ow .ow-connections th:nth-child(4) {
+		width: 120px;
+	}
+	.ow .ow-connections th:nth-child(5) {
+		width: 150px;
+	}
+	.ow .ow-connections th:nth-child(9) {
+		width: 96px;
+	}
+	.ow .ow-records-body:has(> .ow-drawer:not([hidden])) {
+		grid-template-columns: minmax(0, 1fr) 440px;
+	}
+	.ow .ow-drawer {
+		position: sticky;
+		top: 16px;
+		z-index: 1;
+		width: auto;
+		max-height: calc(var(--ow-height) - 32px);
+		border-radius: 14px;
+		background: var(--ow-base);
+		box-shadow: var(--ow-card-shadow);
+	}
+}
+
+@container (max-width: 960px) {
+	.ow .ow-records-toolbar,
+	.ow .ow-records-filters {
+		flex-wrap: wrap;
+	}
+}
+@container (max-width: 1000px) {
+	/* Too narrow for the columns, each connection is a card: label over value, three a row, two on a phone. */
+	.ow .ow-connections-page .ow-records-scroll {
+		max-height: none;
+	}
+	.ow .ow-records {
+		background: transparent;
+		box-shadow: none;
+		overflow: visible;
+	}
+	.ow .ow-records-page[data-page='logs'] .ow-records {
+		background: var(--ow-base);
+		box-shadow: var(--ow-card-shadow);
+		overflow: hidden;
+	}
+	.ow .ow-table.ow-connections,
+	.ow .ow-connections tbody {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.ow .ow-connections thead {
+		display: none;
+	}
+	.ow .ow-connections tr {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 10px 12px;
+		padding: 12px 14px;
+		border-radius: 14px;
+		background: var(--ow-base);
+		box-shadow: var(--ow-card-shadow);
+	}
+	.ow .ow-connections td {
+		display: grid;
+		gap: 2px;
+		height: auto;
+		padding: 0;
+		border: 0;
+	}
+	.ow .ow-connections tbody tr:hover td,
+	.ow .ow-connections tbody tr[aria-selected='true'] td {
+		background: transparent;
+	}
+	.ow .ow-connections td::before {
+		content: attr(data-label);
+		color: var(--ow-subtle);
+		font-size: 12px;
+	}
+	.ow .ow-connections td:nth-child(1) {
+		order: 1;
+	}
+	.ow .ow-connections td:nth-child(9) {
+		order: 2;
+	}
+	.ow .ow-connections td:nth-child(2) {
+		order: 3;
+	}
+	.ow .ow-connections td:nth-child(3) {
+		order: 4;
+	}
+	.ow .ow-connections td:nth-child(4) {
+		order: 5;
+	}
+	.ow .ow-connections td:nth-child(5) {
+		order: 6;
+	}
+	.ow .ow-connections td:nth-child(6) {
+		order: 7;
+		grid-column: 1 / -1;
+	}
+	.ow .ow-connections td:nth-child(1) .ow-mono {
+		color: var(--ow-strong);
+	}
+	.ow .ow-two > small {
+		display: none;
+	}
+}
+@container (max-width: 650px) {
+	.ow .ow-records-page {
+		gap: 12px;
+	}
+	.ow .ow-follow > span:not(.ow-switch) {
+		display: none;
+	}
+	.ow .ow-connections tr {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.ow .ow-records-header .ow-page-title > .ow-segment > a {
+		height: 24px;
+		padding: 0 10px;
+		border-radius: 7px;
+		font-size: 12px;
+	}
+	.ow .ow-records-toolbar {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: 8px;
+	}
+	.ow .ow-records-toolbar > .ow-spacer {
+		display: none;
+	}
+	.ow .ow-records-toolbar > .ow-more {
+		margin-top: 4px;
+	}
+	.ow .ow-records-tools > button {
+		display: none;
+	}
+	.ow .ow-records-filters {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+	.ow .ow-records-page .ow-records-filters > .ow-search {
+		width: auto;
+	}
+	.ow .ow-records-filters > .ow-segment {
+		display: flex;
+		width: 100%;
+	}
+	.ow .ow-records-filters > .ow-segment > button {
+		flex: 1 1 0;
+	}
+	.ow .ow-records-filters > select {
+		display: none;
+	}
+	.ow .ow-records-scroll {
+		max-height: none;
+	}
+	.ow .ow-records-page .ow-log > summary {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 6px 10px;
+	}
+	.ow .ow-records-page .ow-log > summary > time {
+		grid-column: 1 / -1;
+	}
+	.ow .ow-log-source {
+		display: none;
+	}
+	.ow .ow-log-more {
+		padding: 0 16px 11px;
+	}
+	.ow .ow-records-foot {
+		border-top: 0;
+		padding: 0 8px;
+	}
+	.ow button.ow-latest {
+		position: sticky;
+		bottom: 16px;
+		left: auto;
+		transform: none;
+		align-self: center;
+	}
+	/* On a phone a connection's details rise from the bottom as a sheet. */
+	.ow .ow-drawer {
+		top: auto;
+		left: 0;
+		width: 100vw;
+		max-height: 85dvh;
+		padding: 18px 18px 26px;
+		border-radius: 22px 22px 0 0;
+		box-shadow: 0 -1px 0 var(--ow-line), 0 -16px 40px rgb(0 0 0 / 0.35);
+	}
+}
+.ow .ow-exit {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	max-width: 100%;
+}
+.ow .ow-exit > span:last-child {
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

@@ -1,0 +1,2044 @@
+/* Hyper VPN 2.0, as the macOS client draws it (Figma «macOS · Hyper 2.0», hyper-desktop DESIGN.md):
+   black and charcoal cards with one lime accent in the dark, white and grey with deep green in the
+   light; large rounded cards and pill buttons, photos behind the copy. It sits over base.css: the
+   shared tokens take the Hyper colours, then the sidebar and the pages. */
+.ow.hv {
+	--hv-bg: #fff;
+	--hv-sidebar: #f4f4f5;
+	--hv-sidebar-hover: #ededef;
+	--hv-selected: #e8e8ea;
+	--hv-card: #f4f4f5;
+	--hv-fill: #ebebee;
+	--hv-fill-strong: #e2e2e6;
+	--hv-dialog: #fff;
+	--hv-text: #000;
+	--hv-secondary: #62626b;
+	--hv-muted: #8a8a8e;
+	--hv-line: #c6c6c8;
+	--hv-hair: rgb(116 116 128 / 0.14);
+	--hv-primary: #006f00;
+	--hv-primary-hover: #005900;
+	--hv-on-primary: #fff;
+	--hv-accent: #bcff2f;
+	--hv-accent-text: #3c6609;
+	--hv-tile: #006f00;
+	--hv-on-tile: #fff;
+	--hv-danger: #f23d3d;
+	--hv-danger-text: #d70015;
+	--hv-warning: #b25000;
+	--hv-good: #1f7a35;
+	--hv-tick: #006f00;
+	--hv-switch-on: #006f00;
+	--hv-switch-thumb: #fff;
+	--hv-shade-top: rgb(0 0 0 / 0.08);
+	--hv-shade-bottom: rgb(0 0 0 / 0.6);
+	--ow-base: var(--hv-card);
+	--ow-raise: var(--hv-dialog);
+	--ow-recessed: var(--hv-fill);
+	--ow-tint: rgb(0 0 0 / 0.04);
+	--ow-fill: var(--hv-fill-strong);
+	--ow-line: var(--hv-hair);
+	--ow-hair: var(--hv-hair);
+	--ow-head: transparent;
+	--ow-text: #1c1c1e;
+	--ow-strong: var(--hv-text);
+	--ow-subtle: var(--hv-secondary);
+	--ow-link: var(--hv-accent-text);
+	--ow-brand: var(--hv-primary);
+	--ow-brand-hover: var(--hv-primary-hover);
+	--ow-brand-tint: #eaf7cf;
+	--ow-focus: var(--hv-primary);
+	--ow-success: var(--hv-good);
+	--ow-success-text: var(--hv-good);
+	--ow-danger: var(--hv-danger);
+	--ow-danger-text: var(--hv-danger-text);
+	--ow-warning: var(--hv-warning);
+	--ow-warning-text: var(--hv-warning);
+	--ow-rail-current: var(--hv-primary);
+	--ow-card-shadow: none;
+	--ow-scrim: rgb(0 0 0 / 0.65);
+	--ow-host: var(--hv-bg);
+	font: 14px/1.5 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Microsoft YaHei', Roboto, sans-serif;
+	color: var(--hv-text);
+}
+.ow.hv[data-scheme='dark'] {
+	--hv-bg: #000;
+	--hv-sidebar: #151517;
+	--hv-sidebar-hover: #1e1e21;
+	--hv-selected: #26262a;
+	--hv-card: #151517;
+	--hv-fill: #1c1c1e;
+	--hv-fill-strong: #2c2c2e;
+	--hv-dialog: #141414;
+	--hv-text: #fff;
+	--hv-secondary: #ababb2;
+	--hv-muted: #767676;
+	--hv-line: #38383a;
+	--hv-hair: rgb(118 118 128 / 0.18);
+	--hv-primary: #bcff2f;
+	--hv-primary-hover: #c8ff5a;
+	--hv-on-primary: #000;
+	--hv-accent-text: #bcff2f;
+	--hv-tile: #bcff2f;
+	--hv-on-tile: #000;
+	--hv-danger: #ff4245;
+	--hv-danger-text: #ff4245;
+	--hv-warning: #ff8d28;
+	--hv-good: #bcff2f;
+	--hv-tick: #fff;
+	--hv-switch-on: #fff;
+	--hv-switch-thumb: #111;
+	--hv-shade-bottom: rgb(0 0 0 / 0.72);
+	--ow-tint: rgb(255 255 255 / 0.05);
+	--ow-text: #ebebf0;
+	--ow-brand-tint: #202a0c;
+	--ow-scrim: rgb(0 0 0 / 0.6);
+}
+.ow.hv button.ow-primary {
+	color: var(--hv-on-primary);
+}
+.ow.hv :is(.ow-card, .ow-summary-card) {
+	border-radius: 16px;
+	background: var(--hv-card);
+}
+.ow.hv button.ow-switch[aria-checked='true'],
+.ow.hv button.ow-switch[aria-checked='true']:hover {
+	background: var(--hv-switch-on);
+}
+.ow.hv button.ow-switch[aria-checked='true']::before {
+	background: var(--hv-switch-thumb);
+}
+.ow.hv .ow-count {
+	background: var(--hv-primary);
+	color: var(--hv-on-primary);
+}
+
+/* ---- The frame: the sidebar, the page beside it ------------------------------------------------ */
+.ow.hv .hv-frame {
+	grid-template-columns: 224px minmax(0, 1fr);
+	border-radius: 16px;
+	overflow: hidden;
+	background: var(--hv-bg);
+	box-shadow: 0 0 0 1px var(--hv-hair);
+}
+.ow.hv .hv-frame::before {
+	display: none;
+}
+/* The client's sidebar keeps 32px for the window's buttons above the name; the router's page has
+   none, so the name and the app's icon open the sidebar. */
+.ow.hv .hv-side {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 16px;
+	background: var(--hv-sidebar);
+}
+/* The app's icon, then the name, on the column of the pages' icons below: the icon's centre over
+   theirs, the name where their names start. */
+.ow.hv .hv-brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 48px;
+	margin: 0 0 12px;
+	padding: 0 8px;
+	color: var(--hv-text);
+	font-size: 18px;
+	line-height: 24px;
+	font-weight: 600;
+	letter-spacing: -0.2px;
+	white-space: nowrap;
+}
+.ow.hv .hv-brand > .hv-app-mark {
+	flex: none;
+	display: block;
+}
+.ow.hv .hv-app-tile {
+	fill: #006f00;
+}
+.ow.hv .hv-app-glyph {
+	fill: #fff;
+}
+.ow.hv[data-scheme='dark'] .hv-app-tile {
+	fill: #99ec28;
+}
+.ow.hv[data-scheme='dark'] .hv-app-glyph {
+	fill: #000;
+}
+.ow.hv .hv-nav,
+.ow.hv .hv-nav-group {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.ow.hv .hv-nav-section {
+	margin: 20px 0 0;
+	color: var(--hv-muted);
+	font-size: 12px;
+	line-height: 18px;
+}
+.ow.hv .hv-nav-item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+	width: 100%;
+	height: 40px;
+	padding: 0 12px;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--hv-secondary);
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 400;
+	text-decoration: none;
+	cursor: pointer;
+}
+.ow.hv .hv-nav-item:hover {
+	background: var(--hv-sidebar-hover);
+	color: var(--hv-text);
+}
+.ow.hv .hv-nav-item[aria-current='page'] {
+	background: var(--hv-selected);
+	color: var(--hv-text);
+	font-weight: 500;
+}
+.ow.hv .hv-nav-item > .ow-count {
+	margin-left: auto;
+}
+.ow.hv .hv-side-foot {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: auto;
+	padding-top: 24px;
+}
+.ow.hv .hv-vip {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 6px;
+	height: auto;
+	padding: 12px;
+	border-radius: 12px;
+	background: var(--hv-selected);
+	box-shadow: none;
+	text-align: left;
+	white-space: normal;
+}
+.ow.hv .hv-vip > strong {
+	color: var(--hv-accent-text);
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+.ow.hv .hv-vip > small {
+	color: var(--hv-secondary);
+	font-size: 13px;
+	line-height: 18px;
+}
+.ow.hv .hv-vip.hv-vip-ended > strong {
+	color: var(--hv-warning);
+}
+.ow.hv .hv-side-rule {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-account {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 10px;
+	width: 100%;
+	height: 56px;
+	padding: 0 8px;
+	border-radius: 10px;
+	background: transparent;
+	box-shadow: none;
+	text-align: left;
+}
+.ow.hv .hv-account:hover {
+	background: var(--hv-sidebar-hover);
+}
+.ow.hv .hv-account-text {
+	display: grid;
+	min-width: 0;
+}
+.ow.hv .hv-account-text > strong {
+	overflow: hidden;
+	color: var(--hv-text);
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 500;
+	text-overflow: ellipsis;
+}
+.ow.hv .hv-account-text > small {
+	overflow: hidden;
+	color: var(--hv-muted);
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 400;
+	text-overflow: ellipsis;
+}
+.ow.hv .hv-avatar {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	border-radius: 50%;
+	background: var(--hv-fill-strong);
+	color: var(--hv-text);
+	font-weight: 500;
+}
+.ow.hv .hv-menu-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.ow.hv .ow-menu {
+	min-width: 208px;
+	padding: 6px;
+	border-radius: 14px;
+	background: var(--hv-dialog);
+}
+.ow.hv .ow-menu > button {
+	height: 36px;
+	font-size: 15px;
+}
+.ow.hv .ow-menu > button.ow-quiet-danger {
+	color: var(--hv-danger-text);
+}
+
+/* ---- The page ---------------------------------------------------------------------------------- */
+.ow.hv .ow-page {
+	gap: 20px;
+	padding: 40px 40px 40px;
+	background: var(--hv-bg);
+}
+.ow.hv .ow-page-head h1,
+.ow.hv .hv-page-head h1 {
+	font-size: 28px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .hv-page-head {
+	align-items: flex-end;
+}
+.ow.hv .hv-page-head .ow-page-title {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+.ow.hv .hv-page-head .ow-page-note {
+	color: var(--hv-secondary);
+	font-size: 14px;
+	line-height: 22px;
+	white-space: normal;
+}
+.ow.hv .hv-card {
+	min-width: 0;
+	padding: 20px 24px;
+	border-radius: 16px;
+	background: var(--hv-card);
+}
+.ow.hv .hv-card > h2 {
+	color: var(--hv-text);
+	font-size: 18px;
+	line-height: 26px;
+	font-weight: 500;
+}
+.ow.hv .hv-row-text {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	text-align: left;
+}
+.ow.hv .hv-row-text > strong {
+	overflow: hidden;
+	color: var(--hv-text);
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ow.hv .hv-row-text > small {
+	color: var(--hv-secondary);
+	font-size: 13px;
+	line-height: 18px;
+}
+.ow.hv .hv-row-value {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	color: var(--hv-secondary);
+	font-size: 16px;
+	white-space: nowrap;
+}
+/* Pill buttons: 52px, lime (green in the light) for the main one, red for disconnecting. */
+.ow.hv button.hv-pill {
+	height: 52px;
+	padding: 0 28px;
+	border-radius: 26px;
+	background: var(--hv-fill-strong);
+	box-shadow: none;
+	color: var(--hv-text);
+	font-size: 16px;
+	font-weight: 600;
+}
+.ow.hv button.hv-pill:is(.hv-primary, .ow-primary) {
+	background: var(--hv-primary);
+	color: var(--hv-on-primary);
+}
+.ow.hv button.hv-pill:is(.hv-primary, .ow-primary):hover {
+	background: var(--hv-primary-hover);
+}
+.ow.hv button.hv-pill.hv-danger {
+	background: var(--hv-danger);
+	color: #fff;
+}
+.ow.hv button.hv-pill.hv-danger:hover {
+	background: color-mix(in srgb, var(--hv-danger), black 8%);
+}
+.ow.hv button.hv-chip {
+	height: 36px;
+	padding: 0 14px;
+	border-radius: 18px;
+	background: var(--hv-fill);
+	box-shadow: none;
+	color: var(--hv-text);
+	font-size: 14px;
+	font-weight: 500;
+}
+.ow.hv button.hv-chip.hv-primary {
+	background: var(--hv-primary);
+	color: var(--hv-on-primary);
+}
+.ow.hv button.hv-text-button {
+	height: 44px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--hv-text);
+	font-size: 16px;
+}
+.ow.hv button.hv-icon-button {
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--hv-secondary);
+}
+.ow.hv .hv-flag {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	overflow: hidden;
+	border-radius: 50%;
+	background: var(--hv-fill-strong);
+	color: var(--hv-secondary);
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0;
+}
+.ow.hv [data-tone='good'][data-tone] {
+	color: var(--hv-good);
+}
+.ow.hv [data-tone='fair'][data-tone] {
+	color: var(--hv-warning);
+}
+.ow.hv [data-tone='poor'][data-tone] {
+	color: var(--hv-danger-text);
+}
+
+/* ---- 连接 --------------------------------------------------------------------------------------- */
+.ow.hv .hv-connect {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	max-width: 1120px;
+}
+.ow.hv .hv-hero {
+	position: relative;
+	height: clamp(220px, 32vw, 390px);
+	overflow: hidden;
+	border-radius: 16px;
+	background: #000;
+}
+.ow.hv .hv-hero > img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.ow.hv[data-scheme='light'] .hv-hero[data-state='running'] > img {
+	filter: brightness(1.12) saturate(1.05);
+}
+.ow.hv .hv-hero-shade {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, var(--hv-shade-top) 40%, var(--hv-shade-bottom));
+}
+.ow.hv .hv-hero-copy {
+	position: absolute;
+	left: 24px;
+	right: 24px;
+	bottom: 28px;
+	display: grid;
+	gap: 8px;
+}
+.ow.hv .hv-hero-copy > h1 {
+	color: #fff;
+	font-size: 28px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .hv-hero-copy > p {
+	color: rgb(235 235 245 / 0.75);
+	font-size: 16px;
+	line-height: 22px;
+}
+/* The two columns end on one line, as the client lays them out: the mode on top on the right, its
+   two buttons at the foot level with 访问保护. */
+.ow.hv .hv-connect-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 588fr) minmax(0, 368fr);
+	gap: 20px;
+	align-items: stretch;
+}
+.ow.hv .hv-connect-col:last-child {
+	justify-content: space-between;
+}
+.ow.hv .hv-connect-col {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-width: 0;
+}
+.ow.hv .hv-line-card {
+	display: grid;
+	gap: 12px;
+}
+.ow.hv button.hv-line {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+	width: 100%;
+	height: auto;
+	padding: 4px 0;
+	background: none;
+	box-shadow: none;
+	font-weight: 400;
+	text-align: left;
+}
+.ow.hv button.hv-line:hover {
+	background: none;
+}
+.ow.hv .hv-line-text {
+	display: grid;
+	min-width: 0;
+}
+.ow.hv .hv-line-text > strong {
+	overflow: hidden;
+	color: var(--hv-text);
+	font-size: 18px;
+	line-height: 26px;
+	font-weight: 500;
+	text-overflow: ellipsis;
+}
+.ow.hv .hv-line-text > small {
+	color: var(--hv-secondary);
+	font-size: 16px;
+	line-height: 22px;
+}
+.ow.hv .hv-line-ms {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	color: var(--hv-secondary);
+	font-size: 16px;
+}
+.ow.hv .hv-line-ms > [data-tone=''] {
+	color: var(--hv-secondary);
+}
+.ow.hv .hv-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	padding: 24px;
+}
+.ow.hv .hv-stats > div {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+.ow.hv .hv-stats > div > strong {
+	overflow: hidden;
+	color: var(--hv-text);
+	font-size: 18px;
+	line-height: 26px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ow.hv .hv-stats > div > small {
+	color: var(--hv-secondary);
+	font-size: 14px;
+	line-height: 20px;
+}
+.ow.hv .hv-stats > .hv-center {
+	text-align: center;
+}
+.ow.hv .hv-stats > .hv-end {
+	text-align: right;
+}
+.ow.hv .hv-failure {
+	display: grid;
+	gap: 10px;
+}
+.ow.hv .hv-failure-text {
+	color: var(--hv-danger-text);
+	font-size: 16px;
+	line-height: 22px;
+}
+.ow.hv button.hv-protect {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+	width: 100%;
+	height: 70px;
+	padding: 0 24px;
+	border-radius: 16px;
+	background: var(--hv-card);
+	box-shadow: none;
+	font-weight: 400;
+}
+.ow.hv button.hv-protect:hover {
+	background: var(--hv-fill);
+}
+.ow.hv button.hv-protect[data-on='true'] .hv-row-value {
+	color: var(--hv-text);
+}
+.ow.hv .hv-mode-card {
+	display: grid;
+	gap: 12px;
+}
+.ow.hv .hv-mode-list {
+	display: grid;
+	gap: 8px;
+}
+.ow.hv button.hv-mode {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 16px;
+	width: 100%;
+	height: 56px;
+	padding: 0 16px 0 8px;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	font-weight: 400;
+}
+.ow.hv button.hv-mode[aria-checked='true'] {
+	background: var(--hv-fill);
+}
+.ow.hv button.hv-mode:hover {
+	background: var(--hv-fill);
+}
+.ow.hv .hv-mode-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	background: var(--hv-fill-strong);
+	color: var(--hv-text);
+}
+.ow.hv button.hv-mode[aria-checked='true'] .hv-mode-icon {
+	background: var(--hv-tile);
+	color: var(--hv-on-tile);
+}
+.ow.hv .hv-mode .hv-row-text > strong {
+	font-size: 16px;
+}
+.ow.hv .hv-mode .hv-row-text > small {
+	font-size: 12px;
+}
+.ow.hv .hv-tick,
+.ow.hv .hv-radio {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin-left: auto;
+	border-radius: 50%;
+	background: var(--hv-fill-strong);
+	color: transparent;
+}
+.ow.hv [aria-checked='true'] > :is(.hv-tick, .hv-radio) {
+	background: var(--hv-tick);
+	color: var(--hv-bg);
+}
+.ow.hv[data-scheme='light'] [aria-checked='true'] > :is(.hv-tick, .hv-radio) {
+	color: #fff;
+}
+.ow.hv .hv-connect-actions {
+	display: grid;
+	gap: 8px;
+}
+.ow.hv .hv-connect-actions > button {
+	width: 100%;
+}
+
+/* ---- 全球线路 ----------------------------------------------------------------------------------- */
+.ow.hv .hv-lines {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-height: 100%;
+	max-width: 1120px;
+}
+.ow.hv .hv-lines-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.ow.hv .hv-tabs-pill {
+	padding: 4px;
+	border-radius: 20px;
+	background: var(--hv-fill);
+}
+.ow.hv .hv-tabs-pill > button {
+	min-width: 80px;
+	height: 32px;
+	border-radius: 16px;
+	font-size: 15px;
+	font-weight: 400;
+}
+.ow.hv .hv-tabs-pill > button[aria-pressed='true'] {
+	background: var(--hv-fill-strong);
+	color: var(--hv-text);
+	box-shadow: none;
+}
+.ow.hv .hv-search {
+	width: min(320px, 100%);
+	height: 36px;
+	border-radius: 18px;
+	background: var(--hv-fill);
+	box-shadow: none;
+}
+.ow.hv .hv-lines-grid {
+	display: grid;
+	grid-template-columns: minmax(260px, 360fr) minmax(0, 596fr);
+	gap: 20px;
+	flex: 1;
+	min-height: 0;
+}
+.ow.hv .hv-featured {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 24px;
+	border-radius: 20px;
+	align-self: start;
+}
+.ow.hv .hv-featured-photo {
+	position: relative;
+	height: 150px;
+	overflow: hidden;
+	border-radius: 12px;
+}
+.ow.hv .hv-featured-photo > img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.ow.hv .hv-featured-copy {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 8px;
+	padding: 24px;
+	background: linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.1));
+}
+.ow.hv .hv-featured-copy > strong {
+	color: #fff;
+	font-size: 28px;
+	line-height: 36px;
+	font-weight: 600;
+}
+.ow.hv .hv-featured-copy > small {
+	color: rgb(235 235 245 / 0.8);
+	font-size: 14px;
+}
+.ow.hv .hv-featured-figure {
+	display: grid;
+	gap: 2px;
+}
+.ow.hv .hv-featured-figure > strong {
+	color: var(--hv-text);
+	font-size: 28px;
+	line-height: 36px;
+	font-weight: 600;
+}
+.ow.hv .hv-featured-figure > small {
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-featured > hr {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-featured-kind {
+	font-size: 18px;
+	font-weight: 500;
+}
+.ow.hv .hv-line-list-card {
+	padding: 12px;
+	border-radius: 20px;
+	overflow: auto;
+}
+.ow.hv .hv-line-list {
+	display: grid;
+	gap: 0;
+}
+.ow.hv button.hv-line-row {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 14px;
+	width: 100%;
+	height: 80px;
+	padding: 0 12px;
+	border-radius: 12px;
+	background: transparent;
+	box-shadow: none;
+	font-weight: 400;
+}
+.ow.hv button.hv-line-row:hover,
+.ow.hv button.hv-line-row[aria-checked='true'] {
+	background: var(--hv-fill);
+}
+.ow.hv .hv-line-row > .hv-radio {
+	margin-left: 0;
+}
+.ow.hv .hv-line-latency {
+	min-width: 72px;
+	color: var(--hv-secondary);
+	font-size: 16px;
+	text-align: right;
+}
+.ow.hv .hv-star {
+	width: 28px;
+	height: 28px;
+	margin-left: auto;
+	padding: 0;
+	border-radius: 50%;
+	background: transparent;
+	box-shadow: none;
+	color: var(--hv-muted);
+	opacity: 0;
+}
+.ow.hv .hv-line-row:is(:hover, :focus-within) .hv-star,
+.ow.hv .hv-star[aria-pressed='true'],
+.ow.hv .hv-star:focus-visible {
+	opacity: 1;
+}
+.ow.hv .hv-star[aria-pressed='true'] {
+	color: #ffc93c;
+}
+.ow.hv .hv-star[aria-pressed='true'] path {
+	fill: currentColor;
+}
+
+/* ---- 会员套餐 (M06 新版, PlanCard.qml) ------------------------------------------------------------ */
+.ow.hv {
+	--hv-plan-card: rgb(116 116 128 / 0.08);
+	--hv-plan-best: #fff;
+	--hv-plan-border: rgb(116 116 128 / 0.08);
+	--hv-plan-band: #ecf6db;
+	--hv-plan-badge: #006f00;
+	--hv-on-plan-badge: #ecf6db;
+	--hv-plan-benefits: #fff;
+	--hv-plan-action: rgb(116 116 128 / 0.08);
+	--hv-plan-hair: rgb(116 116 128 / 0.08);
+}
+.ow.hv[data-scheme='dark'] {
+	--hv-plan-card: #141414;
+	--hv-plan-best: #141414;
+	--hv-plan-border: #2b2b2b;
+	--hv-plan-band: #263019;
+	--hv-plan-badge: #263019;
+	--hv-on-plan-badge: #bcff2f;
+	--hv-plan-benefits: #191919;
+	--hv-plan-action: #303032;
+	--hv-plan-hair: #313133;
+}
+.ow.hv .hv-plans {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 32px;
+	width: 100%;
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 0 4px;
+}
+.ow.hv .hv-plans-head {
+	display: grid;
+	gap: 8px;
+	width: 100%;
+}
+.ow.hv .hv-plans-head > h1 {
+	font-size: 30px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .hv-plans-head > p {
+	color: var(--hv-secondary);
+	font-size: 16px;
+	line-height: 24px;
+}
+.ow.hv .hv-plan-list {
+	display: grid;
+	gap: 16px;
+	width: 100%;
+}
+.ow.hv .hv-plan-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	align-items: end;
+	gap: 12px;
+}
+.ow.hv .hv-plan {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: 20px;
+	background: var(--hv-plan-card);
+	box-shadow: inset 0 0 0 1px var(--hv-plan-border);
+}
+.ow.hv .hv-plan.hv-plan-best {
+	background: var(--hv-plan-best);
+	box-shadow: inset 0 0 0 1px var(--hv-accent-text);
+}
+.ow.hv .hv-plan-band {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 30px;
+	margin: 1px 1px 0;
+	border-radius: 19px 19px 0 0;
+	background: var(--hv-plan-band);
+	color: var(--hv-primary);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.18px;
+}
+.ow.hv .hv-plan-main {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 20px;
+}
+.ow.hv .hv-plan-name {
+	color: var(--hv-text);
+	font-size: 20px;
+	line-height: 26px;
+	font-weight: 500;
+	letter-spacing: -0.8px;
+}
+.ow.hv .hv-plan-amount {
+	display: flex;
+	align-items: baseline;
+	gap: 7px;
+	height: 52px;
+}
+.ow.hv .hv-plan-amount > strong {
+	color: var(--hv-text);
+	font-family: -apple-system, 'SF Pro Display', 'Inter', 'PingFang SC', sans-serif;
+	font-size: 44px;
+	line-height: 52px;
+	font-weight: 600;
+	letter-spacing: -2px;
+}
+.ow.hv .hv-plan-best .hv-plan-amount > strong {
+	color: var(--hv-primary);
+}
+.ow.hv .hv-plan-amount > span {
+	color: var(--hv-secondary);
+	font-size: 12px;
+}
+.ow.hv .hv-plan-offer {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	min-height: 35px;
+	color: var(--hv-secondary);
+	font-size: 11px;
+	line-height: 16px;
+}
+.ow.hv .hv-plan-saving {
+	flex: none;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: var(--hv-plan-badge);
+	color: var(--hv-on-plan-badge);
+	font-weight: 600;
+}
+.ow.hv .hv-plan-total {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--hv-secondary);
+	font-size: 12px;
+	font-weight: 500;
+}
+.ow.hv .hv-plan-total > strong {
+	color: var(--hv-text);
+	font-size: 13px;
+	font-weight: 600;
+}
+.ow.hv button.hv-plan-action {
+	width: 100%;
+	margin: 2px 0 8px;
+	background: var(--hv-plan-action);
+	font-size: 17px;
+	font-weight: 500;
+}
+.ow.hv .hv-plan-benefits {
+	display: grid;
+	gap: 10px;
+	flex: 1;
+	margin: 0 1px 1px;
+	padding: 18px 20px;
+	border-top: 1px solid var(--hv-plan-hair);
+	border-radius: 0 0 19px 19px;
+	background: var(--hv-plan-benefits);
+}
+.ow.hv .hv-plan-benefits > h3 {
+	color: var(--hv-text);
+	font-size: 13px;
+	line-height: 19px;
+	font-weight: 500;
+}
+.ow.hv .hv-plan-benefits > ul {
+	display: grid;
+	gap: 7px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.ow.hv .hv-plan-benefits li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 20px;
+	color: var(--hv-secondary);
+	font-size: 13px;
+	font-weight: 500;
+}
+.ow.hv .hv-plan-tick {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--hv-plan-action);
+	color: var(--hv-secondary);
+}
+.ow.hv .hv-plan-best .hv-plan-tick {
+	background: var(--hv-plan-band);
+	color: var(--hv-accent-text);
+}
+.ow.hv[data-scheme='dark'] .hv-plan-best .hv-plan-tick {
+	background: var(--hv-accent);
+	color: #000;
+}
+.ow.hv .hv-plans-foot {
+	color: var(--hv-secondary);
+	font-size: 12px;
+	line-height: 18px;
+}
+.ow.hv .hv-pay-methods {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	color: var(--hv-secondary);
+	font-size: 13px;
+}
+.ow.hv .hv-pay-method {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--hv-text);
+	font-size: 14px;
+	font-weight: 500;
+}
+.ow.hv .hv-pay-method > img {
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+}
+.ow.hv .hv-plans-note {
+	margin-top: -16px;
+	color: var(--hv-muted);
+	font-size: 12px;
+}
+.ow.hv .hv-plans-empty {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	min-height: 320px;
+}
+
+/* ---- 消息 --------------------------------------------------------------------------------------- */
+.ow.hv .hv-messages {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-height: 100%;
+	max-width: 1120px;
+}
+.ow.hv .hv-messages-grid {
+	display: grid;
+	grid-template-columns: minmax(220px, 320fr) minmax(0, 632fr);
+	gap: 24px;
+	flex: 1;
+	min-height: 0;
+}
+.ow.hv .hv-message-list {
+	display: grid;
+	align-content: start;
+	gap: 4px;
+	overflow: auto;
+}
+.ow.hv button.hv-message-row {
+	display: grid;
+	justify-content: stretch;
+	justify-items: start;
+	gap: 6px;
+	width: 100%;
+	height: auto;
+	padding: 16px;
+	border-radius: 16px;
+	background: transparent;
+	box-shadow: none;
+	text-align: left;
+	white-space: normal;
+}
+.ow.hv button.hv-message-row[aria-selected='true'] {
+	background: var(--hv-fill);
+}
+.ow.hv button.hv-message-row > strong {
+	color: var(--hv-text);
+	font-size: 16px;
+	line-height: 22px;
+	font-weight: 500;
+}
+.ow.hv button.hv-message-row[data-unread='true'] > strong::after {
+	content: '';
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-left: 8px;
+	border-radius: 50%;
+	background: var(--hv-primary);
+	vertical-align: middle;
+}
+.ow.hv button.hv-message-row > small {
+	color: var(--hv-muted);
+	font-size: 14px;
+}
+.ow.hv .hv-message {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 24px;
+	border-radius: 20px;
+	overflow: auto;
+}
+.ow.hv .hv-message > h2 {
+	font-size: 22px;
+	line-height: 32px;
+	font-weight: 600;
+}
+.ow.hv .hv-message-meta {
+	color: var(--hv-muted);
+	font-size: 13px;
+}
+.ow.hv .hv-message > hr {
+	margin: 4px 0;
+	border: 0;
+	border-top: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-message-body {
+	display: grid;
+	gap: 14px;
+	color: var(--hv-secondary);
+	font-size: 16px;
+	line-height: 1.6;
+	white-space: pre-wrap;
+}
+.ow.hv .hv-messages-empty {
+	display: grid;
+	place-items: center;
+	flex: 1;
+	min-height: 360px;
+}
+
+/* ---- 每日签到 ----------------------------------------------------------------------------------- */
+.ow.hv .hv-checkin {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	width: min(720px, 100%);
+	margin: 24px auto 0;
+}
+.ow.hv .hv-checkin-head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+}
+.ow.hv .hv-checkin-head h1 {
+	font-size: 28px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .hv-checkin-head p {
+	color: var(--hv-secondary);
+	font-size: 16px;
+}
+.ow.hv .hv-checkin-art {
+	display: grid;
+	place-items: center;
+	width: 96px;
+	height: 96px;
+	border-radius: 24px;
+	background: radial-gradient(circle at 70% 30%, rgb(188 255 47 / 0.35), transparent 60%), var(--hv-fill);
+	color: var(--hv-text);
+}
+.ow.hv .hv-calendar-card {
+	display: grid;
+	gap: 16px;
+	padding: 24px;
+	border-radius: 20px;
+}
+.ow.hv .hv-weekdays,
+.ow.hv .hv-calendar {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.ow.hv .hv-weekdays > span {
+	color: var(--hv-text);
+	font-size: 14px;
+	text-align: center;
+}
+.ow.hv .hv-calendar > li {
+	display: grid;
+	place-items: center;
+	height: 56px;
+	border-radius: 8px;
+	background: var(--hv-fill);
+	color: var(--hv-secondary);
+	font-size: 16px;
+}
+.ow.hv .hv-calendar > li.hv-blank {
+	background: transparent;
+}
+.ow.hv .hv-calendar > li.hv-today {
+	box-shadow: inset 0 0 0 1.5px var(--hv-text);
+	color: var(--hv-text);
+}
+.ow.hv .hv-check {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: var(--hv-primary);
+	color: var(--hv-on-primary);
+}
+.ow.hv .hv-checkin-foot {
+	display: flex;
+	align-items: flex-end;
+	gap: 16px;
+}
+.ow.hv .hv-checkin-foot > div {
+	display: grid;
+}
+.ow.hv .hv-checkin-foot strong {
+	color: var(--hv-text);
+	font-size: 30px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .hv-checkin-foot small {
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-checkin-foot > button {
+	margin-left: auto;
+	height: 40px;
+	padding: 0 18px;
+	border-radius: 20px;
+	font-size: 15px;
+}
+
+/* ---- 工具箱 ------------------------------------------------------------------------------------- */
+.ow.hv .hv-toolbox {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-height: 100%;
+	max-width: 1200px;
+}
+.ow.hv .hv-toolbox-grid {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+.ow.hv .hv-tools {
+	display: grid;
+	gap: 8px;
+	position: sticky;
+	top: 0;
+}
+.ow.hv a.hv-tool {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	border-radius: 16px;
+	background: transparent;
+	color: var(--hv-secondary);
+	text-decoration: none;
+}
+.ow.hv a.hv-tool:hover {
+	background: var(--hv-fill);
+}
+.ow.hv a.hv-tool[aria-current='page'] {
+	background: var(--hv-card);
+	color: var(--hv-text);
+}
+.ow.hv a.hv-tool > .ow-icon:last-child {
+	margin-left: auto;
+	color: var(--hv-muted);
+}
+.ow.hv .hv-tool-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 28px;
+	height: 28px;
+	color: var(--hv-text);
+}
+.ow.hv .hv-tool-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-height: 480px;
+	padding: 24px;
+	border-radius: 20px;
+}
+/* A router tool's own page head reads as the panel's. */
+.ow.hv .hv-tool-panel .ow-page-head h1 {
+	font-size: 20px;
+	line-height: 28px;
+}
+.ow.hv .hv-tool-head {
+	display: grid;
+	gap: 6px;
+}
+.ow.hv .hv-tool-head > h2,
+.ow.hv .hv-tool-head h2 {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 500;
+}
+.ow.hv .hv-tool-head p {
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-dns-columns {
+	display: grid;
+	grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+	gap: 24px;
+}
+.ow.hv .hv-dns-switches {
+	display: grid;
+	align-content: start;
+	gap: 4px;
+	padding-right: 24px;
+	border-right: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-dns-lists {
+	display: grid;
+	gap: 24px;
+}
+.ow.hv .hv-dns-list {
+	display: grid;
+	gap: 4px;
+}
+.ow.hv .hv-dns-list-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-dns-list-head > button {
+	margin-left: auto;
+}
+.ow.hv .hv-dns-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 56px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-dns-row strong {
+	font-size: 14px;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.ow.hv .hv-dns-row > button {
+	margin-left: auto;
+}
+.ow.hv .hv-diag {
+	display: grid;
+	gap: 16px;
+}
+.ow.hv .hv-diag-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.ow.hv .hv-diag-summary {
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-diag-art {
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+	background: var(--hv-fill);
+}
+.ow.hv .hv-diag-list {
+	display: grid;
+	border-top: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-diag-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 52px;
+	border-bottom: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-diag-row > strong {
+	font-size: 15px;
+	font-weight: 500;
+}
+.ow.hv .hv-diag-value {
+	margin-left: auto;
+	color: var(--hv-muted);
+	font-size: 15px;
+}
+.ow.hv .hv-diag-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.ow.hv .hv-diag-actions > .hv-pill {
+	height: 40px;
+	padding: 0 20px;
+	font-size: 15px;
+}
+.ow.hv .hv-catalog-list {
+	display: grid;
+}
+.ow.hv .hv-catalog-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 52px;
+	border-top: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-catalog-row:first-child {
+	border-top: 0;
+}
+
+/* ---- Rows with a switch or a value, as the settings and the toolbox have them ---------------- */
+.ow.hv .hv-pref-row {
+	display: grid;
+	min-height: 64px;
+}
+.ow.hv button.hv-row-button,
+.ow.hv a.hv-row-button,
+.ow.hv div.hv-row-button {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 16px;
+	width: 100%;
+	height: auto;
+	min-height: 56px;
+	padding: 8px 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--hv-text);
+	font-weight: 400;
+	text-align: left;
+	text-decoration: none;
+	white-space: normal;
+}
+.ow.hv button.hv-row-button:hover,
+.ow.hv a.hv-row-button:hover {
+	background: none;
+}
+.ow.hv button.hv-row-button:disabled {
+	opacity: 1;
+	cursor: default;
+}
+/* A row that is a switch draws the knob itself; on, the track is black in the light and white in the dark. */
+.ow.hv .hv-row-button > .ow-icon:last-child {
+	margin-left: auto;
+	color: var(--hv-muted);
+}
+.ow.hv .hv-row-button > span.ow-switch {
+	position: relative;
+	flex: none;
+	width: 48px;
+	height: 26px;
+	margin-left: auto;
+	border-radius: 13px;
+	background: var(--hv-fill-strong);
+	transition: background-color 0.15s;
+}
+.ow.hv .hv-row-button > span.ow-switch::before {
+	content: '';
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+	transition: left 0.15s;
+}
+.ow.hv .hv-row-button[aria-checked='true'] > span.ow-switch {
+	background: var(--hv-switch-on);
+}
+.ow.hv .hv-row-button[aria-checked='true'] > span.ow-switch::before {
+	left: 25px;
+	background: var(--hv-switch-thumb);
+}
+.ow.hv .hv-pref-mode {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+.ow.hv .hv-pref-mode > .ow-segment {
+	margin-left: auto;
+}
+
+/* ---- Dialogs: the settings, the photo dialogs, the notices -------------------------------------- */
+.ow.hv dialog.ow-modal {
+	border-radius: 20px;
+	background: var(--hv-dialog);
+}
+.ow.hv dialog.ow-modal .ow-modal-head h2 {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 500;
+}
+.ow.hv dialog.ow-modal.ow-settings {
+	width: min(1000px, calc(100vw - 32px));
+	height: min(724px, calc(100dvh - 64px));
+	max-height: calc(100dvh - 64px);
+}
+.ow.hv .ow-modal.ow-settings .ow-modal-head {
+	padding: 24px 24px 0;
+}
+.ow.hv .ow-modal.ow-settings .ow-modal-body {
+	flex: 1;
+	padding: 0 24px 24px;
+}
+.ow.hv .hv-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	min-height: 0;
+}
+.ow.hv .hv-tabs {
+	display: flex;
+	gap: 40px;
+	border-bottom: 1px solid var(--hv-hair);
+	overflow-x: auto;
+}
+.ow.hv .hv-tabs > button {
+	height: 44px;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: inset 0 -2px 0 transparent;
+	color: var(--hv-secondary);
+	font-size: 18px;
+	font-weight: 400;
+}
+.ow.hv .hv-tabs > button[aria-selected='true'] {
+	box-shadow: inset 0 -2px 0 var(--hv-text);
+	color: var(--hv-text);
+}
+.ow.hv .hv-tab-head {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 20px;
+}
+.ow.hv .hv-tab-head > h3 {
+	font-size: 28px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .hv-tab-head > p {
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-tab-empty {
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+}
+.ow.hv .hv-profile {
+	display: grid;
+	justify-items: center;
+	gap: 16px;
+	width: min(520px, 100%);
+	margin: 40px auto 0;
+}
+.ow.hv .hv-profile > .ow-field {
+	width: 100%;
+}
+.ow.hv .hv-inline {
+	display: flex;
+	gap: 8px;
+}
+.ow.hv .hv-inline > input {
+	flex: 1;
+}
+.ow.hv button.hv-field-button {
+	height: 48px;
+	min-width: 96px;
+	padding: 0 24px;
+	border-radius: 10px;
+	font-size: 16px;
+}
+.ow.hv .ow-field > input,
+.ow.hv .hv-inline > input {
+	height: 48px;
+	border-radius: 10px;
+	background: var(--hv-fill);
+	font-size: 16px;
+}
+.ow.hv .hv-pref-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 80px;
+}
+.ow.hv .hv-pref-col {
+	display: grid;
+	align-content: start;
+}
+.ow.hv .hv-pref-col + .hv-pref-col {
+	position: relative;
+}
+.ow.hv .hv-pref-col + .hv-pref-col::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -40px;
+	width: 1px;
+	background: var(--hv-hair);
+}
+.ow.hv .hv-pref-foot {
+	margin-top: 12px;
+}
+.ow.hv .hv-device-table {
+	display: grid;
+}
+.ow.hv .hv-device-row {
+	display: grid;
+	grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 72px;
+	align-items: center;
+	gap: 16px;
+	min-height: 70px;
+	border-bottom: 1px solid var(--hv-hair);
+	font-size: 16px;
+}
+.ow.hv .hv-device-row > :last-child {
+	justify-self: end;
+}
+.ow.hv .hv-device-head {
+	min-height: 40px;
+	color: var(--hv-secondary);
+	font-size: 14px;
+	border-bottom: 0;
+}
+.ow.hv .hv-online {
+	color: var(--hv-accent-text);
+}
+.ow.hv button.hv-danger-chip {
+	width: 68px;
+	height: 38px;
+	padding: 0;
+	border-radius: 19px;
+	background: color-mix(in srgb, var(--hv-danger) 14%, transparent);
+	box-shadow: none;
+	color: var(--hv-danger-text);
+}
+.ow.hv .hv-help-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 488px);
+	gap: 24px;
+	align-items: start;
+}
+.ow.hv .hv-faq > details {
+	border-bottom: 1px solid transparent;
+}
+.ow.hv .hv-faq summary {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 70px;
+	cursor: pointer;
+	list-style: none;
+}
+.ow.hv .hv-faq summary::-webkit-details-marker {
+	display: none;
+}
+.ow.hv .hv-faq summary > .ow-icon {
+	margin-left: auto;
+	color: var(--hv-muted);
+	transition: transform 0.15s;
+}
+.ow.hv .hv-faq details[open] summary > .ow-icon {
+	transform: rotate(90deg);
+}
+.ow.hv .hv-faq details > p {
+	padding: 0 32px 16px 0;
+	color: var(--hv-secondary);
+}
+.ow.hv .hv-help-card {
+	display: grid;
+	gap: 12px;
+	padding: 24px;
+	border-radius: 16px;
+	background: var(--hv-fill);
+}
+.ow.hv .hv-help-card > strong {
+	font-size: 20px;
+	font-weight: 500;
+}
+.ow.hv .hv-help-card > p {
+	color: var(--hv-secondary);
+}
+.ow.hv .hv-about {
+	display: grid;
+	justify-items: center;
+	gap: 24px;
+	margin-top: 48px;
+}
+.ow.hv .hv-about-brand {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+.ow.hv .hv-about-brand strong {
+	font-size: 28px;
+	line-height: 36px;
+	font-weight: 600;
+}
+.ow.hv .hv-about-brand p {
+	color: var(--hv-secondary);
+	font-size: 16px;
+}
+.ow.hv .hv-app-icon {
+	display: grid;
+	place-items: center;
+	width: 68px;
+	height: 68px;
+	border-radius: 16px;
+	background: #fff;
+	color: #000;
+	box-shadow: 0 0 0 1px var(--hv-hair);
+}
+.ow.hv .hv-about-list {
+	display: grid;
+	width: min(520px, 100%);
+	padding: 0 16px;
+	border-radius: 16px;
+	background: var(--hv-fill);
+}
+.ow.hv .hv-about-list > hr {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--hv-hair);
+}
+/* Photo dialogs (登录, 邀请): the photo on the left, the form on the right. */
+.ow.hv dialog.ow-modal.ow-hero {
+	width: min(780px, calc(100vw - 32px));
+	padding: 24px;
+}
+.ow.hv dialog.ow-modal.ow-hero[open] {
+	display: grid;
+	grid-template-columns: 312px minmax(0, 1fr);
+	grid-template-rows: auto 1fr;
+	column-gap: 40px;
+}
+.ow.hv .ow-modal.ow-hero > .hv-hero-photo {
+	grid-row: 1 / span 2;
+	height: 450px;
+	overflow: hidden;
+	border-radius: 16px;
+	background: #111;
+}
+.ow.hv .ow-modal.ow-hero > .hv-hero-photo > img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.ow.hv .ow-modal.ow-hero > .ow-sheet-grip {
+	display: none;
+}
+.ow.hv .ow-modal.ow-hero .ow-modal-head {
+	padding: 4px 0 0;
+}
+.ow.hv .ow-modal.ow-hero .ow-modal-head h2 {
+	font-size: 28px;
+	line-height: 38px;
+	font-weight: 600;
+}
+.ow.hv .ow-modal.ow-hero .ow-modal-head p {
+	font-size: 16px;
+	line-height: 24px;
+}
+.ow.hv .ow-modal.ow-hero .ow-modal-body {
+	padding: 24px 0 0;
+}
+.ow.hv .hv-signin,
+.ow.hv .hv-invite {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	height: 100%;
+}
+.ow.hv .hv-signin-form {
+	display: grid;
+	gap: 20px;
+}
+.ow.hv .hv-signin-form .ow-field > span {
+	color: var(--hv-secondary);
+	font-size: 16px;
+}
+.ow.hv .hv-signin-form > button[type='submit'] {
+	margin-top: 8px;
+	width: 100%;
+}
+.ow.hv .hv-signin-links {
+	display: flex;
+	justify-content: space-between;
+}
+.ow.hv .hv-signin-sent {
+	color: var(--hv-secondary);
+}
+.ow.hv .hv-signin-note {
+	margin-top: auto;
+	color: var(--hv-muted);
+	font-size: 12px;
+}
+.ow.hv .hv-invite-code {
+	display: grid;
+	gap: 12px;
+	margin-top: 64px;
+	padding: 20px 24px;
+	border-radius: 16px;
+	background: var(--hv-fill);
+}
+.ow.hv .hv-invite-code > small {
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-invite-row {
+	display: flex;
+	align-items: center;
+}
+.ow.hv .hv-invite-row > button {
+	margin-left: auto;
+}
+.ow.hv .hv-invite-value {
+	font-size: 34px;
+	line-height: 44px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+.ow.hv .hv-invite-code > hr {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--hv-hair);
+}
+.ow.hv .hv-invite-link {
+	overflow-wrap: anywhere;
+	color: var(--hv-secondary);
+	font-size: 14px;
+}
+.ow.hv .hv-invite > .hv-pill {
+	margin-top: auto;
+	width: 100%;
+}
+.ow.hv dialog.ow-modal.ow-notice {
+	width: min(520px, calc(100vw - 32px));
+}
+.ow.hv .hv-notice {
+	display: grid;
+	justify-items: center;
+	gap: 20px;
+	padding-top: 12px;
+	text-align: center;
+	color: var(--hv-secondary);
+	font-size: 14px;
+	line-height: 22px;
+}
+.ow.hv .hv-notice-art {
+	display: grid;
+	place-items: center;
+	width: 112px;
+	height: 112px;
+	border-radius: 50%;
+	background: var(--hv-fill);
+	color: var(--hv-muted);
+}
+.ow.hv .hv-notice .ow-modal-foot {
+	justify-content: center;
+}
+
+/* ---- Narrow: the sidebar becomes a row of pages over the page ---------------------------------- */
+@container (max-width: 900px) {
+	.ow.hv .hv-connect-grid,
+	.ow.hv .hv-lines-grid,
+	.ow.hv .hv-messages-grid,
+	.ow.hv .hv-toolbox-grid,
+	.ow.hv .hv-help-columns,
+	.ow.hv .hv-dns-columns,
+	.ow.hv .hv-pref-columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ow.hv .hv-pref-col + .hv-pref-col::before {
+		display: none;
+	}
+	.ow.hv .hv-dns-switches {
+		padding-right: 0;
+		border-right: 0;
+	}
+	.ow.hv .hv-tools {
+		position: static;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	}
+	.ow.hv dialog.ow-modal.ow-hero[open] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ow.hv .ow-modal.ow-hero > .hv-hero-photo {
+		display: none;
+	}
+}
+@container (max-width: 700px) {
+	.ow.hv .hv-frame {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.ow.hv .hv-side {
+		flex-direction: row;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 12px;
+		overflow-x: auto;
+	}
+	.ow.hv .hv-brand,
+	.ow.hv .hv-nav-section,
+	.ow.hv .hv-vip,
+	.ow.hv .hv-side-rule,
+	.ow.hv .hv-account-text {
+		display: none;
+	}
+	.ow.hv .hv-nav,
+	.ow.hv .hv-nav-group,
+	.ow.hv .hv-side-foot {
+		flex-direction: row;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+	}
+	.ow.hv .hv-nav-item {
+		width: auto;
+		padding: 0 10px;
+		font-size: 14px;
+		white-space: nowrap;
+	}
+	.ow.hv .hv-account {
+		width: auto;
+		height: 40px;
+	}
+	.ow.hv .ow-page {
+		padding: 16px;
+	}
+	.ow.hv .hv-device-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.ow.hv .hv-device-row > :nth-child(2),
+	.ow.hv .hv-device-row > :nth-child(3) {
+		display: none;
+	}
+}
+
+/* The router's tables keep their columns inside the toolbox's narrower panel: they scroll sideways. */
+.ow.hv .hv-tool-panel .ow-records-scroll {
+	overflow-x: auto;
+}
+.ow.hv .hv-tool-panel :is([data-tool='connections'], [data-tool='logs']) .ow-records-scroll > *,
+.ow.hv .hv-tool-panel[data-tool='connections'] .ow-records-scroll > * {
+	min-width: 1200px;
+}

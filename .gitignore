@@ -1,0 +1,8 @@
+/build/
+/dist/
+/tmp/
+*.test
+/go.work*
+node_modules/
+/docs/*
+!/docs/development.md
