@@ -45,6 +45,11 @@ type Member struct {
 	Name         string `json:"name"`
 	Protocol     string `json:"protocol"`
 	TCPProbe     bool   `json:"tcp_probe"`
+	// Country is the code of the country a Hyper profile read the node for, as the service
+	// names it (JP, or DEU in the share links; ZZ for none); empty for other sources. City is
+	// its line's city, in English, when the service names one.
+	Country string `json:"country,omitempty"`
+	City    string `json:"city,omitempty"`
 }
 
 // Dialer is the ID of the node or group a chained node connects through, or empty.
@@ -104,6 +109,9 @@ type Profile struct {
 	// Countries are a Hyper profile's node IDs by country, so that a read where a country
 	// fails keeps that country's nodes.
 	Countries map[string][]string `json:"countries,omitempty"`
+	// Cities are a Hyper profile's lines' cities by country, as the client profile names
+	// them in English (Tokyo).
+	Cities map[string]string `json:"cities,omitempty"`
 	// Lists summarise a Hyper profile's rule catalog for the rules page.
 	Lists []HyperList `json:"lists,omitempty"`
 }
@@ -137,7 +145,7 @@ func (c Candidate) Unchanged() bool { return c.unchanged }
 // shows (notices, title, format) and a Hyper profile's bookkeeping of its countries and lists.
 func (p Profile) routing() Profile {
 	p = p.hashed()
-	p.Notices, p.Title, p.Format, p.Countries, p.Lists = nil, "", "", nil, nil
+	p.Notices, p.Title, p.Format, p.Countries, p.Cities, p.Lists = nil, "", "", nil, nil, nil
 	return p
 }
 

@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Hyper Pte. Ltd.
 
-// Package hypersync reads the signed-in Hyper account's subscription in the same flow as the
-// Hyper app (app-client subscribe/client.ts):
+// Package hypersync reads the signed-in Hyper account's subscription as the desktop client does
+// (hyper-desktop api/clients/profile_delivery.py):
 //
 //  1. GET /v1/public/user/subscribe                 -> subscription token (device session)
-//  2. GET <api>/api/subscribe/location?token=        -> countries with nodes
-//  3. per country: X25519 key pair, then GET <api>/api/subscribe?token=&country=&client_public_key=
-//     -> {spk, salt, nonce, data}, opened with info "subscribe-v1" -> REMARKS=/STATUS=/share links
-//  4. GET <api>/api/subscribe/rules (JWT)            -> rule catalog, each list inline or a URL
+//  2. X25519 key pair, then GET <api>/api/subscribe?client_public_key= with the token in the
+//     token header and the router's own User-Agent (account.UserAgent: HyperVPN/, mihomo/)
+//     -> {spk, salt, nonce, data}, opened with info "subscribe-v1" -> the clients' mihomo
+//     profile: the proxies as the service wrote them, one group a line, and the lines'
+//     countries and cities in its hypervpn metadata (contract 1)
+//  3. GET <api>/api/subscribe/rules (JWT)            -> rule catalog, each list inline or a URL
+//
+// A deployment that renders no such profile is read in the Hyper app's earlier flow instead
+// (app-client subscribe/client.ts): GET <api>/api/subscribe/location?token= for the countries,
+// then per country GET <api>/api/subscribe?token=&country=&client_public_key=, each opened as in
+// 2 -> REMARKS=/STATUS=/share links.
 //
 // It only reads: the subscription layer turns a Feed into a profile. Results are dropped when
 // the account changes while it reads.
@@ -16,6 +23,7 @@ package hypersync
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -32,6 +40,7 @@ import (
 	"github.com/HyperPteLtd/openwrt-hyper/internal/account"
 	"github.com/HyperPteLtd/openwrt-hyper/internal/crypt"
 	"github.com/HyperPteLtd/openwrt-hyper/internal/lazyre"
+	"go.yaml.in/yaml/v3"
 )
 
 const (
@@ -70,6 +79,9 @@ type Reader struct {
 
 // Feed is what one read found.
 type Feed struct {
+	// Profile is the clients' mihomo profile (YAML) when the service rendered one; Countries,
+	// Failed, Remarks and Status are empty then.
+	Profile   []byte
 	Countries []Country // highest sort first; read ones only
 	Failed    []string  // countries that could not be read
 	Remarks   string
@@ -176,30 +188,56 @@ func (r *Reader) Read(ctx context.Context) (*Feed, error) {
 		return nil, failure(res, errTokenUnreachable, errTokenFailed)
 	}
 
-	loc, err := run.read(func(way string) account.Result {
-		return r.Client.Request(ctx, "GET", account.SubscribePath+"/location", account.Options{NoAuth: true, Proxy: way,
+	feed := &Feed{}
+	// The clients' mihomo profile, as the desktop client reads it; else the countries' links.
+	body, why, err := run.profile(token)
+	switch {
+	case err != nil:
+		return nil, err
+	case why != "":
+		r.logf("No client profile (%s): reading the countries' links.", why)
+		if err := run.links(token, feed); err != nil {
+			return nil, err
+		}
+	default:
+		feed.Profile = body
+	}
+	feed.Catalog, err = run.catalog()
+	if errors.Is(err, ErrSessionChanged) {
+		return nil, err
+	}
+	if !run.same() {
+		return nil, ErrSessionChanged
+	}
+	return feed, nil
+}
+
+// links reads the countries' share links into feed, the Hyper app's earlier flow: every country
+// failing is an error; some failing are listed in Failed.
+func (r *run) links(token string, feed *Feed) error {
+	loc, err := r.read(func(way string) account.Result {
+		return r.Client.Request(r.ctx, "GET", account.SubscribePath+"/location", account.Options{NoAuth: true, Proxy: way,
 			Timeout: 20 * time.Second, Query: map[string]string{"token": token}})
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	countries := ParseLocations(loc.Data)
 	if !loc.OK || len(countries) == 0 {
 		r.logf("Failed to list countries (HTTP %d).", loc.Status)
 		if loc.OK {
-			return nil, errNoCountries
+			return errNoCountries
 		}
-		return nil, failure(loc, errLocationsUnreachable, errLocationsFailed)
+		return failure(loc, errLocationsUnreachable, errLocationsFailed)
 	}
 	if len(countries) > MaxCountries {
 		countries = countries[:MaxCountries]
 	}
 
-	feed := &Feed{}
 	for _, c := range countries {
-		body, err := run.country(token, c)
+		body, err := r.country(token, c)
 		if errors.Is(err, ErrSessionChanged) {
-			return nil, err
+			return err
 		}
 		if err != nil {
 			feed.Failed = append(feed.Failed, c.Code)
@@ -217,16 +255,9 @@ func (r *Reader) Read(ctx context.Context) (*Feed, error) {
 	}
 	if len(feed.Countries) == 0 {
 		r.logf("Every country failed.")
-		return nil, errNodes
+		return errNodes
 	}
-	feed.Catalog, err = run.catalog()
-	if errors.Is(err, ErrSessionChanged) {
-		return nil, err
-	}
-	if !run.same() {
-		return nil, ErrSessionChanged
-	}
-	return feed, nil
+	return nil
 }
 
 // failure is the stable code of a failed read: unreachable for a transient one (no answer, 408,
@@ -236,6 +267,70 @@ func failure(res account.Result, unreachable, failed error) error {
 		return unreachable
 	}
 	return failed
+}
+
+// MaxProfile is the largest client profile read: the desktop client's bound (profile.py).
+const MaxProfile = 4 << 20
+
+// profile reads the clients' mihomo profile as the desktop client does: the token in a header,
+// the router's own User-Agent, the body sealed for a one-time key. why says, for the log, why
+// the service rendered none (the countries' links are read then); err is the account changing.
+func (r *run) profile(token string) (body []byte, why string, err error) {
+	priv, pub, err := crypt.Keygen(rand.Reader)
+	if err != nil {
+		return nil, "no key", nil
+	}
+	res, err := r.read(func(way string) account.Result {
+		return r.Client.Request(r.ctx, "GET", account.SubscribePath, account.Options{NoAuth: true, Raw: true, Proxy: way, ClientAgent: true,
+			Timeout: 30 * time.Second, Header: map[string]string{"token": token}, Query: map[string]string{"client_public_key": crypt.EncodeB64URL(pub)}})
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	if !res.OK {
+		return nil, fmt.Sprintf("HTTP %d", res.Status), nil
+	}
+	if body, err = decryptBody(res.Body, priv); err != nil {
+		return nil, "not sealed for this key", nil
+	}
+	if len(body) > MaxProfile {
+		return nil, "larger than a profile", nil
+	}
+	if why = CheckProfile(body); why != "" {
+		return nil, why, nil
+	}
+	return body, "", nil
+}
+
+// CheckProfile says why body is not the clients' mihomo profile (hyper-desktop
+// models/connection/profile.py parse_profile), "" when it is: it needs its hypervpn metadata of
+// contract 1 and the selector it names (proxy) as a select group.
+func CheckProfile(body []byte) string {
+	type group struct {
+		Name string `yaml:"name"`
+		Type string `yaml:"type"`
+	}
+	var doc struct {
+		Meta *struct {
+			Contract any    `yaml:"contract"`
+			Selector string `yaml:"selector"`
+		} `yaml:"hypervpn"`
+		Groups []group `yaml:"proxy-groups"`
+	}
+	if yaml.Unmarshal(body, &doc) != nil {
+		return "not YAML"
+	}
+	if doc.Meta == nil {
+		return "no hypervpn metadata"
+	}
+	if fmt.Sprint(doc.Meta.Contract) != "1" {
+		return fmt.Sprintf("contract %v", doc.Meta.Contract)
+	}
+	selector := cmp.Or(doc.Meta.Selector, "proxy")
+	if !slices.ContainsFunc(doc.Groups, func(g group) bool { return g.Name == selector && g.Type == "select" }) {
+		return "no " + selector + " selector"
+	}
+	return ""
 }
 
 func (r *run) country(token string, c Location) ([]byte, error) {

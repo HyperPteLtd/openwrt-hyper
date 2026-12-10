@@ -1,0 +1,120 @@
+hypervpn: {"contract":1,"kernel":"mihomo","selector":"proxy","auto":"auto","default_mode":"rule","modes":[{"name":"rule","kind":"smart"},{"name":"global","kind":"global"},{"name":"direct","kind":"direct"}],"test_url":"https://www.gstatic.com/generate_204","lines":[{"tag":"JP","country":"JP","city":"Tokyo","sort":1,"nodes":3,"fallback":"SG"},{"tag":"US","country":"US","city":"Los Angeles","sort":4,"nodes":4},{"tag":"SG","country":"SG","city":"Singapore","sort":8,"nodes":5,"fallback":"JP"},{"tag":"ZZ","country":"","city":"","sort":14,"nodes":1}]}
+
+mode: rule
+ipv6: true
+log-level: info
+unified-delay: true
+tcp-concurrent: true
+geo-auto-update: true
+geo-update-interval: 24
+geox-url:
+  geosite: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat
+  geoip: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat
+  mmdb: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb
+  asn: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+tun:
+  enable: true
+  stack: system
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+dns:
+  enable: true
+  ipv6: true
+  cache-algorithm: arc
+  use-hosts: true
+  use-system-hosts: true
+  respect-rules: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "localhost"
+    - "lens.l.google.com"
+    - "*.srv.nintendo.net"
+    - "*.stun.playstation.net"
+    - "xbox.*.*.microsoft.com"
+    - "*.xboxlive.com"
+    - "*.msftncsi.com"
+    - "*.msftconnecttest.com"
+    - "time.*.com"
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - "https://1.1.1.1/dns-query#proxy"
+  proxy-server-nameserver:
+    - "https://223.5.5.5/dns-query"
+  direct-nameserver:
+    - "https://223.5.5.5/dns-query"
+  nameserver-policy:
+    'rule-set:cn-domain':
+      - "https://223.5.5.5/dns-query"
+
+proxies:
+  - {"name":"node-101","password":"11111111-2222-4333-8444-555555555555","port":443,"server":"jp1.example.com","sni":"jp1.example.com","type":"anytls","udp":true}
+  - {"client-fingerprint":"chrome","name":"node-102","password":"11111111-2222-4333-8444-555555555555","port":8443,"reality-opts":{"public-key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8","short-id":"0123abcd"},"server":"192.0.2.12","sni":"www.example.com","type":"anytls","udp":true}
+  - {"name":"node-103","password":"11111111-2222-4333-8444-555555555555","port":443,"server":"jp3.example.com","sni":"jp3.example.com","type":"naive","udp":true,"udp-over-tcp":true,"username":"4242"}
+  - {"down":"200 Mbps","hop-interval":30,"name":"node-201","obfs":"salamander","obfs-password":"obfs-placeholder","password":"11111111-2222-4333-8444-555555555555","port":443,"ports":"20000-20100,20200","server":"us1.example.com","sni":"us1.example.com","type":"hysteria2","up":"50 Mbps"}
+  - {"alpn":["h3"],"congestion-controller":"bbr","fingerprint":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","heartbeat-interval":10000,"name":"node-202","password":"11111111-2222-4333-8444-555555555555","port":443,"reduce-rtt":true,"server":"2001:db8::202","sni":"us2.example.com","type":"tuic","udp-relay-mode":"native","uuid":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"}
+  - {"client-fingerprint":"firefox","encryption":"none","flow":"xtls-rprx-vision","name":"node-203","port":443,"reality-opts":{"public-key":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8","short-id":"89ef"},"server":"us3.example.com","servername":"www.example.org","tls":true,"type":"vless","udp":true,"uuid":"11111111-2222-4333-8444-555555555555"}
+  - {"name":"node-204","password":"11111111-2222-4333-8444-555555555555","port":443,"quic":true,"quic-congestion-control":"bbr","server":"us4.example.com","type":"naive","udp":true,"udp-over-tcp":true,"username":"4242"}
+  - {"alterId":0,"cipher":"auto","name":"node-301","network":"ws","port":443,"server":"sg1.example.com","servername":"sg1.example.com","skip-cert-verify":true,"tls":true,"type":"vmess","udp":true,"uuid":"11111111-2222-4333-8444-555555555555","ws-opts":{"headers":{"Host":"sg1.example.com"},"path":"/ws"}}
+  - {"alpn":["h2"],"grpc-opts":{"grpc-service-name":"tunnel"},"name":"node-302","network":"grpc","password":"11111111-2222-4333-8444-555555555555","port":443,"server":"sg2.example.com","sni":"sg2.example.com","type":"trojan","udp":true}
+  - {"cipher":"2022-blake3-aes-128-gcm","name":"node-303","password":"MDEyMzQ1Njc4OWFiY2RlZg==:MTExMTExMTEtMjIyMi00Mw==","port":8388,"server":"sg3.example.com","type":"ss","udp":true}
+  - {"cipher":"aes-128-gcm","client-fingerprint":"chrome","name":"node-304","password":"11111111-2222-4333-8444-555555555555","plugin":"shadow-tls","plugin-opts":{"host":"www.example.net","password":"shadowtls-placeholder","version":3},"port":443,"server":"sg4.example.com","type":"ss","udp":true}
+  - {"encryption":"none","name":"node-306","network":"xhttp","port":443,"server":"sg6.example.com","servername":"sg6.example.com","tls":true,"type":"vless","udp":true,"uuid":"11111111-2222-4333-8444-555555555555","xhttp-opts":{"mode":"auto","path":"/x"}}
+  - {"name":"node-901","password":"11111111-2222-4333-8444-555555555555","port":443,"server":"198.51.100.9","sni":"edge.example.com","type":"anytls","udp":true}
+
+proxy-groups:
+  - {"name":"proxy","proxies":["auto","JP","US","SG","ZZ"],"type":"select"}
+  - {"interval":180,"lazy":true,"name":"auto","proxies":["JP","US","SG","ZZ"],"tolerance":50,"type":"url-test","url":"https://www.gstatic.com/generate_204"}
+  - {"interval":180,"lazy":true,"name":"JP","proxies":["JP.lb","SG.lb"],"type":"fallback","url":"https://www.gstatic.com/generate_204"}
+  - {"hidden":true,"interval":180,"lazy":true,"name":"JP.lb","proxies":["node-101","node-102","node-103"],"strategy":"consistent-hashing","type":"load-balance","url":"https://www.gstatic.com/generate_204"}
+  - {"interval":180,"lazy":true,"name":"US","proxies":["node-201","node-202","node-203","node-204"],"strategy":"consistent-hashing","type":"load-balance","url":"https://www.gstatic.com/generate_204"}
+  - {"interval":180,"lazy":true,"name":"SG","proxies":["SG.lb","JP.lb"],"type":"fallback","url":"https://www.gstatic.com/generate_204"}
+  - {"hidden":true,"interval":180,"lazy":true,"name":"SG.lb","proxies":["node-301","node-302","node-303","node-304","node-306"],"strategy":"consistent-hashing","type":"load-balance","url":"https://www.gstatic.com/generate_204"}
+  - {"interval":180,"lazy":true,"name":"ZZ","proxies":["node-901"],"strategy":"consistent-hashing","type":"load-balance","url":"https://www.gstatic.com/generate_204"}
+  - {"hidden":true,"name":"GLOBAL","proxies":["proxy"],"type":"select"}
+
+rules:
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - RULE-SET,cn-domain,DIRECT
+  - RULE-SET,cn-ip,DIRECT,no-resolve
+  - MATCH,proxy
+
+rule-providers:
+  cn-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://cdn.jsdmirror.com/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs"
+    proxy: DIRECT
+    interval: 86400
+  cn-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://cdn.jsdmirror.com/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs"
+    proxy: DIRECT
+    interval: 86400

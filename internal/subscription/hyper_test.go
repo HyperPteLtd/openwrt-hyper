@@ -53,6 +53,10 @@ func TestHyperProfile(t *testing.T) {
 	if !slices.Equal(p.Countries["JP"], []string{p.Nodes[0].ID}) || !slices.Equal(p.Countries["SG"], []string{p.Nodes[1].ID}) {
 		t.Fatal(p.Countries)
 	}
+	// The node list names each node's country, for the lines page's flags and names.
+	if nodes := p.Summary().Nodes; nodes[0].Country != "JP" || nodes[1].Country != "SG" {
+		t.Fatal(nodes)
+	}
 	var tags []string
 	for _, s := range p.BinarySets {
 		tags = append(tags, s.Tag)

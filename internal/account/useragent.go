@@ -26,8 +26,10 @@ import (
 // platform from the first word of the parenthesis; every segment is visible ASCII without ; or
 // parentheses, at most 32 characters, so the header stays under 200 bytes.
 //
-// The subscription delivery (SubscribePath) renders the profile the User-Agent selects, and the
-// router reads the per-country form it gets for legacyAgent: those requests keep it.
+// The subscription delivery (SubscribePath) renders the profile the User-Agent selects: for this
+// one (HyperVPN/ and mihomo/, no libbox/), the clients' mihomo profile, which the router reads as
+// the desktop client does (Options.ClientAgent); for legacyAgent, the per-country share links it
+// falls back to when a deployment has no such profile.
 
 // appVersion is the plugin's, set when it is built (packaging/openwrt/build-runtime.sh).
 var appVersion = "0.0.0"

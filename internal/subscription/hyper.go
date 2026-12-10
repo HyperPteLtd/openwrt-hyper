@@ -144,7 +144,9 @@ func (s *Store) HyperDisabled() []string {
 }
 
 // HyperProfile builds the profile of a feed: every node in one selector, the catalog's lists
-// in catalog order, mainland names and addresses direct, the rest through the selector.
+// in catalog order, mainland names and addresses direct, the rest through the selector. The
+// nodes are the client profile's proxies as the service wrote them, else the countries' links
+// converted.
 func HyperProfile(s Source, feed *hypersync.Feed, previous *Profile) (Profile, error) {
 	p := Profile{SchemaVersion: SchemaVersion, Source: s.ID, Format: HyperSource, Title: firstNonEmpty(feed.Remarks, HyperGroup), Countries: map[string][]string{}}
 	var proxies []any
@@ -161,6 +163,24 @@ func HyperProfile(s Source, feed *hypersync.Feed, previous *Profile) (Profile, e
 		proxies = append(proxies, proxy)
 		names = append(names, name)
 		country[name] = code
+	}
+	if feed.Profile != nil {
+		lines, err := clientLines(feed.Profile)
+		if err != nil {
+			return p, err
+		}
+		p.Cities = map[string]string{}
+		for _, l := range lines {
+			for i, proxy := range l.Nodes {
+				// The service names its proxies by number (node-101): a node reads as its line's
+				// code and its place in the line, JP 01, as the share links named it.
+				proxy["name"] = fmt.Sprintf("%s %02d", l.Code, i+1)
+				add(l.Code, proxy)
+			}
+			if l.City != "" {
+				p.Cities[l.Code] = l.City
+			}
+		}
 	}
 	failed := slices.Clone(feed.Failed)
 	for _, c := range feed.Countries {

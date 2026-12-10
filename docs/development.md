@@ -111,7 +111,7 @@ HYPER_PACKAGE_ARCH=aarch64_cortex-a53 sh packaging/openwrt/build.sh 24.10.8 x86_
 
 ## 发往 Hyper 服务器的请求头
 
-账户接口（`/v1/…`）和服务下发数据的下载，与桌面客户端（hyper-desktop 的 user_agent.py、device_info.py）同一风格：`User-Agent: HyperVPN/<插件版本> (OpenWrt; <OpenWrt 版本>; <架构>) mihomo/<内核版本>`，加上 `Accept-Language`、`X-Device-Platform: Linux`，以及百分号编码的 `X-Device-Name`（路由器主机名）和 `X-Device-Model`（板型）。插件版本由 build-runtime.sh 在构建时写入，内核版本读自内核状态文件，没有内核时为 0。服务器按 User-Agent 里的产品和内核标记选择配置模板，所以线路同步（`/api/subscribe…`）仍用 `luci-app-hyper (OpenWrt)`，以收到路由器解析的按国家下发格式。测试 [useragent_test.go](../internal/account/useragent_test.go) 用服务器现行的正则检查这个 User-Agent
+账户接口（`/v1/…`）和服务下发数据的下载，与桌面客户端（hyper-desktop 的 user_agent.py、device_info.py）同一风格：`User-Agent: HyperVPN/<插件版本> (OpenWrt; <OpenWrt 版本>; <架构>) mihomo/<内核版本>`，加上 `Accept-Language`、`X-Device-Platform: Linux`，以及百分号编码的 `X-Device-Name`（路由器主机名）和 `X-Device-Model`（板型）。插件版本由 build-runtime.sh 在构建时写入，内核版本读自内核状态文件，没有内核时为 0。服务器按 User-Agent 里的产品和内核标记选择配置模板：线路同步（`/api/subscribe`）也用这个 User-Agent，收到与桌面端相同的 mihomo 配置；只有在服务端没有这份配置、退回按国家下发的分享链接时，才用 `luci-app-hyper (OpenWrt)`（见 architecture.md 的「登录和节点同步」）。测试 [useragent_test.go](../internal/account/useragent_test.go) 用服务器现行的正则检查这个 User-Agent
 
 ## 与上游同步
 

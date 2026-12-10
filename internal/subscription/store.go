@@ -710,8 +710,17 @@ type PublicProfile struct {
 
 func (p Profile) Summary() PublicProfile {
 	s := PublicProfile{Source: p.Source, Format: p.Format, Local: p.Local, Final: p.Final, Rules: p.Rules, Notices: p.Notices, Nodes: []Member{}, Groups: []PublicGroup{}}
+	country := map[string]string{}
+	for code, ids := range p.Countries {
+		for _, id := range ids {
+			country[id] = code
+		}
+	}
 	for _, n := range p.Nodes {
-		s.Nodes = append(s.Nodes, n.Summary())
+		m := n.Summary()
+		m.Country = country[n.ID]
+		m.City = p.Cities[m.Country]
+		s.Nodes = append(s.Nodes, m)
 	}
 	for _, g := range p.Groups {
 		member, _ := g.Options["default"].(string)

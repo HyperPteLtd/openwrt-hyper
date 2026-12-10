@@ -49,6 +49,8 @@ func seal(t *testing.T, clientPub string, plain string) map[string]string {
 type fakeAPI struct {
 	*httptest.Server
 	countries    map[string]string // code -> body; "" = 500
+	profile      string            // the clients' mihomo profile; "" = none (500)
+	locations    atomic.Int32
 	onCountry    func()
 	unauthorized bool
 	noRules      bool
@@ -72,6 +74,7 @@ func newFake(t *testing.T) *fakeAPI {
 			}
 			fmt.Fprint(w, `{"code":200,"msg":"","data":{"list":[{"id":1,"token":"tok","status":1}]}}`)
 		case "/api/subscribe/location":
+			f.locations.Add(1)
 			if q.Get("token") != "tok" {
 				w.WriteHeader(403)
 				return
@@ -80,6 +83,17 @@ func newFake(t *testing.T) *fakeAPI {
 		case "/api/subscribe":
 			if f.onCountry != nil {
 				f.onCountry()
+			}
+			// The delivery renders the clients' profile for their User-Agent, the token in a header.
+			if q.Get("country") == "" {
+				ua := r.Header.Get("User-Agent")
+				if f.profile == "" || r.Header.Get("token") != "tok" || q.Get("token") != "" ||
+					!strings.Contains(ua, "HyperVPN/") || !strings.Contains(ua, "mihomo/") {
+					w.WriteHeader(500)
+					return
+				}
+				json.NewEncoder(w).Encode(seal(t, q.Get("client_public_key"), f.profile))
+				return
 			}
 			body, ok := f.countries[q.Get("country")]
 			if !ok || body == "" {
@@ -158,6 +172,26 @@ func TestRead(t *testing.T) {
 	}
 	if u, total, exp := ParseStatus(feed.Status); u != "1.5 GB" || total != "100 GB" || exp != "2027-11-09" {
 		t.Fatal(u, total, exp)
+	}
+}
+
+// The clients' mihomo profile, when the service renders one, is read instead of the countries.
+func TestReadClientProfile(t *testing.T) {
+	f := newFake(t)
+	f.profile = "hypervpn: {\"contract\":1}\nproxies: [{name: node-1, type: anytls, server: jp.example.com, port: 443, password: pw}]\n" +
+		"proxy-groups:\n  - {name: proxy, type: select, proxies: [auto, JP]}\n  - {name: JP, type: load-balance, proxies: [node-1]}\n"
+	feed, err := newReader(t, f).Read(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(feed.Profile) != f.profile || len(feed.Countries) != 0 || f.locations.Load() != 0 || feed.Catalog == nil {
+		t.Fatalf("%+v, %d location reads", feed, f.locations.Load())
+	}
+	// A body that is not the profile (no metadata) leaves the countries' links.
+	f.profile = "proxies: []\n"
+	feed, err = newReader(t, f).Read(context.Background())
+	if err != nil || feed.Profile != nil || len(feed.Countries) != 2 {
+		t.Fatalf("%+v %v", feed, err)
 	}
 }
 

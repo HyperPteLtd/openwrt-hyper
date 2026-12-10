@@ -77,6 +77,11 @@ type Options struct {
 	Proxy          string
 	IdempotencyKey string
 	Timeout        time.Duration
+	// Header adds request headers (the subscription token of the profile delivery).
+	Header map[string]string
+	// ClientAgent sends the router's own User-Agent on the subscription delivery too, which
+	// then renders the clients' mihomo profile (useragent.go) instead of share links.
+	ClientAgent bool
 }
 
 // Result is one API reply: wrapped replies ({code,msg,data}) are unwrapped.
@@ -182,7 +187,7 @@ func (c *Client) Request(ctx context.Context, method, path string, o Options) Re
 		req.Header.Set("Login-Type", "device")
 		req.Header.Set("X-Device-Platform", "Linux")
 		// The subscription delivery renders what the User-Agent selects (useragent.go).
-		if strings.HasPrefix(path, SubscribePath) {
+		if strings.HasPrefix(path, SubscribePath) && !o.ClientAgent {
 			req.Header.Set("User-Agent", legacyAgent)
 		} else {
 			me := self()
@@ -203,6 +208,9 @@ func (c *Client) Request(ctx context.Context, method, path string, o Options) Re
 		}
 		if key != "" {
 			req.Header.Set("Idempotency-Key", key)
+		}
+		for k, v := range o.Header {
+			req.Header.Set(k, v)
 		}
 		return req, nil
 	}, replayable)
