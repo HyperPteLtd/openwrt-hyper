@@ -80,7 +80,8 @@ export async function plans(ui) {
 	const units = list.data?.units || {};
 	const fallback = site?.ok ? siteCurrency(site.data) : profile?.currency;
 	const currency = units.currency_symbol || units.currency_unit ? resolveCurrency(units, fallback) : fallback;
-	const scale = Number(units.amount_scale) > 0 ? 10 ** Number(units.amount_scale) : 100;
+	// amount_scale is what the amounts are divided by (100: hundredths), as the API documents it.
+	const scale = Number(units.amount_scale) > 0 ? Number(units.amount_scale) : 100;
 	const price = (amount) => money(amount, currency, scale);
 	const all = offers(list.data?.list || []);
 	const website = profile?.website || (site?.ok && /^https:\/\//.test(site.data?.site?.host || '') ? site.data.site.host : 'https://www.hypervpn.app');
