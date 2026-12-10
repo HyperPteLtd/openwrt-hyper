@@ -40,6 +40,13 @@ case "$arch" in ''|*[!a-z0-9_-]*) fail 'Cannot read the router architecture';; e
 fetch "$origin/latest" release.json 8192
 ucode -F "release=$tmp/release.json" -e '
  let format = ARGV[0], arch = ARGV[1];
+ let common = ["x86_64", "i386_pentium4", "aarch64_generic", "aarch64_cortex-a53", "aarch64_cortex-a72",
+     "arm_arm926ej-s", "arm_arm1176jzf-s_vfp", "arm_cortex-a7_neon-vfpv4", "arm_cortex-a9_vfpv3-d16",
+     "arm_cortex-a15_neon-vfpv4", "mips_24kc", "mipsel_24kc"];
+ let arches = { opkg: [], apk: [] };
+ for (let a in common) { push(arches.opkg, a); push(arches.apk, a); }
+ push(arches.opkg, "riscv64_riscv64", "loongarch64_generic");
+ push(arches.apk, "riscv64_generic", "loongarch64_generic");
  let repo = "https://github.com/HyperPteLtd/openwrt-hyper/releases";
  if (release.draft !== false || release.prerelease !== false || type(release.tag_name) != "string" ||
      length(release.tag_name) > 65 || !match(release.tag_name, /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/) ||
@@ -47,6 +54,7 @@ ucode -F "release=$tmp/release.json" -e '
      length(release.assets) != length(arches.opkg) + length(arches.apk) + 1 ||
      length(filter(release.assets, x => x.name === "sha256sums")) != 1)
      die("Invalid official package release");
+ if (index(arches[format], arch) < 0) die("No official package for this router architecture");
  let version = substr(release.tag_name, 1);
  // internal/release PackageName; every release is package revision 1.
  let revision = "1";
