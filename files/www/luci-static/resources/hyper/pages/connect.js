@@ -6,23 +6,14 @@
 // the mode and the two buttons on the right. The router's own states (its kernel, a takeover to
 // mend, falling back to direct) read in the same places.
 import { h, fill, glyph, icon, say, hush, attach, diagnosticMessage, probeMethod } from '../dom.js';
-import { regionOf } from '../regions.js';
 import { installLatest, watchKernel } from './versions.js';
 import { router } from './proxy.js';
 import { HYPER, syncHyper, linePhoto } from './common.js';
 import { membershipEnded } from './account.js';
+import { flagIcon, lineOf } from '../places.js';
 import { t } from '../i18n.js';
 
 const image = (name) => new URL('../img/' + name, import.meta.url).href;
-// A region's flag from its code, as emoji; where the system draws no flags, its code.
-const drawsFlags = !/Windows/.test(navigator.userAgent);
-export function flag(name, size = 40) {
-	const place = regionOf(name || '');
-	const code = place?.code || '';
-	const text = code && drawsFlags ? String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))) : code;
-	return h('span', { class: 'hv-flag' + (code ? '' : ' hv-flag-none'), 'aria-hidden': 'true', style: { width: size + 'px', height: size + 'px', fontSize: Math.round(size * (drawsFlags ? 0.95 : 0.34)) + 'px' } },
-		text || glyph('lines', Math.round(size * 0.5)));
-}
 // A latency's colour: under 100 ms good, up to 300 ms fair, slower or no answer poor.
 export const latencyTone = (ms) => (ms == null ? '' : ms < 100 ? 'good' : ms <= 300 ? 'fair' : 'poor');
 const pad = (n) => String(n).padStart(2, '0');
@@ -193,8 +184,8 @@ export async function connect(ui) {
 		const [title, line, picture] = heroes[now];
 		hero.dataset.state = now;
 		// Connected, the site's photo of the line's country, as the clients show it.
-		const place = now === 'running' ? linePhoto(ui.account.profile?.site, regionOf(byId.get(exitNode())?.name || '')?.code) : '';
-		const src = place || image(picture);
+		const shot = now === 'running' ? linePhoto(ui.account.profile?.site, lineOf(byId.get(exitNode())).code) : '';
+		const src = shot || image(picture);
 		if (photo.src !== src) photo.src = src;
 		heroTitle.textContent = title;
 		heroLine.textContent = now === 'running' && proxied ? line.replace(/。$/, '') + ' · ' + t('{n} 台设备在线', { n: proxied }) : line;
@@ -202,9 +193,11 @@ export async function connect(ui) {
 		nodeId = exitNode();
 		const node = byId.get(nodeId);
 		const ms = node ? net.speeds[node.id]?.latency?.delay_ms : null;
-		fill(lineFlag, node ? flag(node.name) : h('span', { class: 'hv-flag hv-flag-none', 'aria-hidden': 'true' }, glyph('lines', 20)));
-		lineName.textContent = node?.name || (cat.primary ? t('自动选择') : t('还没有线路'));
-		lineNote.textContent = node ? (intent.mode === 'global' ? t('全局 · 高速线路') : t('高速线路')) : cat.primary ? '' : t('登录并同步后可选择');
+		// Named as the clients name a line: its country, and how many nodes it spreads over.
+		const place = node ? lineOf(node, cat.nodes) : null;
+		fill(lineFlag, flagIcon(place?.code, 40));
+		lineName.textContent = place?.name || (cat.primary ? t('自动选择') : t('还没有线路'));
+		lineNote.textContent = place ? place.detail : cat.primary ? '' : t('登录并同步后可选择');
 		lineNote.hidden = !lineNote.textContent;
 		fill(lineMs, h('span', { 'data-tone': latencyTone(ms) }, ms != null ? ms + ' ms' : '-- ms'), glyph('swap', 18));
 		lineButton.setAttribute('aria-label', t('当前线路 {name}，选择线路', { name: lineName.textContent }));

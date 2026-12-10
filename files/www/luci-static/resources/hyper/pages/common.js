@@ -6,6 +6,7 @@
 // read.
 import { datetime, diagnosticMessage, tlsMessage } from '../dom.js';
 import { t, locale } from '../i18n.js';
+import { alpha3 } from '../places.js';
 
 // The account's subscription on the router: the one source the plugin routes by.
 export const HYPER = 'hyper';
@@ -298,16 +299,6 @@ export function siteURL(site) {
 	const m = /^(?:https:\/\/)?([a-z0-9.-]+\.[a-z]{2,})\/?$/i.exec(host);
 	return m ? 'https://' + m[1].toLowerCase() : HYPER_SITE;
 }
-// The ISO 3166 alpha-3 codes of the places regions.js knows, which the site's photos are keyed by.
-// i18n-ignore-start
-const alpha3 = {
-	HK: 'HKG', MO: 'MAC', TW: 'TWN', JP: 'JPN', KR: 'KOR', SG: 'SGP', ID: 'IDN', IN: 'IND', MY: 'MYS', TH: 'THA', VN: 'VNM',
-	PH: 'PHL', KH: 'KHM', MN: 'MNG', KZ: 'KAZ', PK: 'PAK', BD: 'BGD', AE: 'ARE', SA: 'SAU', IL: 'ISR', TR: 'TUR', RU: 'RUS',
-	UA: 'UKR', GB: 'GBR', DE: 'DEU', FR: 'FRA', NL: 'NLD', IT: 'ITA', ES: 'ESP', CH: 'CHE', SE: 'SWE', FI: 'FIN', PL: 'POL',
-	IE: 'IRL', US: 'USA', CA: 'CAN', MX: 'MEX', BR: 'BRA', AR: 'ARG', CL: 'CHL', AU: 'AUS', NZ: 'NZL', ZA: 'ZAF', EG: 'EGY',
-	NG: 'NGA', CN: 'CHN',
-};
-// i18n-ignore-end
 // The site's photo of a line's country (its config's custom_data.imgs, by alpha-3 code), as the
 // clients show a line; empty without one.
 export function linePhoto(siteConfig, code) {
@@ -317,7 +308,7 @@ export function linePhoto(siteConfig, code) {
 	} catch (_) {
 		return '';
 	}
-	const url = custom?.imgs?.[alpha3[code] || ''] || custom?.imgs?.[code || ''];
+	const url = custom?.imgs?.[alpha3(code) || ''];
 	return typeof url === 'string' && /^https:\/\/[^\s"'()]+$/.test(url) ? url : '';
 }
 // An email shown on screen: its first two letters, then the domain, as the apps show it.

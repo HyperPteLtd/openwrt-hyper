@@ -114,6 +114,11 @@
 }
 
 /* ---- The frame: the sidebar, the page beside it ------------------------------------------------ */
+/* The client's pages fill its window; in a browser as wide as a screen, a page grows to this and
+   stands in the middle of the space beside the sidebar. */
+.ow.hv {
+	--hv-page-max: 1440px;
+}
 .ow.hv .hv-frame {
 	grid-template-columns: 224px minmax(0, 1fr);
 	border-radius: 16px;
@@ -291,10 +296,18 @@
 	display: inline-grid;
 	place-items: center;
 	flex: none;
+	overflow: hidden;
 	border-radius: 50%;
 	background: var(--hv-fill-strong);
 	color: var(--hv-text);
 	font-weight: 500;
+}
+.ow.hv .hv-avatar > svg,
+.ow.hv .hv-avatar > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 }
 .ow.hv .hv-menu-item {
 	display: flex;
@@ -449,6 +462,12 @@
 	line-height: 1;
 	letter-spacing: 0;
 }
+.ow.hv .hv-flag > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
 .ow.hv [data-tone='good'][data-tone] {
 	color: var(--hv-good);
 }
@@ -464,7 +483,9 @@
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
-	max-width: 1120px;
+	width: 100%;
+	max-width: var(--hv-page-max);
+	margin-inline: auto;
 }
 .ow.hv .hv-hero {
 	position: relative;
@@ -711,7 +732,9 @@
 	flex-direction: column;
 	gap: 16px;
 	min-height: 100%;
-	max-width: 1120px;
+	width: 100%;
+	max-width: var(--hv-page-max);
+	margin-inline: auto;
 }
 .ow.hv .hv-lines-bar {
 	display: flex;
@@ -899,7 +922,7 @@
 	align-items: center;
 	gap: 32px;
 	width: 100%;
-	max-width: 1040px;
+	max-width: 1200px;
 	margin: 0 auto;
 	padding: 0 4px;
 }
@@ -1121,7 +1144,9 @@
 	flex-direction: column;
 	gap: 16px;
 	min-height: 100%;
-	max-width: 1120px;
+	width: 100%;
+	max-width: var(--hv-page-max);
+	margin-inline: auto;
 }
 .ow.hv .hv-messages-grid {
 	display: grid;
@@ -1319,7 +1344,9 @@
 	flex-direction: column;
 	gap: 20px;
 	min-height: 100%;
-	max-width: 1200px;
+	width: 100%;
+	max-width: var(--hv-page-max);
+	margin-inline: auto;
 }
 .ow.hv .hv-toolbox-grid {
 	display: grid;
@@ -1643,15 +1670,46 @@
 	justify-items: start;
 	gap: 8px;
 }
+/* 个人资料, as the client's settings lay it out: a 520px column 80px below the tabs' top. */
 .ow.hv .hv-profile {
 	display: grid;
 	justify-items: center;
-	gap: 16px;
+	gap: 24px;
 	width: min(520px, 100%);
-	margin: 40px auto 0;
+	margin: 36px auto 0;
+}
+.ow.hv .hv-profile-head {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+}
+.ow.hv .hv-profile-picture {
+	display: grid;
+}
+.ow.hv .hv-profile-head > button.hv-profile-change.ow-link {
+	height: 21px;
+	padding: 0;
+	color: var(--hv-text);
+	font-size: 15px;
+	font-weight: 500;
 }
 .ow.hv .hv-profile > .ow-field {
+	display: grid;
+	gap: 8px;
 	width: 100%;
+}
+.ow.hv .hv-profile > .ow-field > span {
+	color: var(--hv-secondary);
+	font-size: 14px;
+	font-weight: 500;
+}
+.ow.hv .hv-profile .ow-field > input,
+.ow.hv .hv-profile .hv-inline > input,
+.ow.hv .hv-profile button.hv-field-button {
+	height: 54px;
+}
+.ow.hv .hv-profile-note {
+	margin-top: -12px;
 }
 .ow.hv .hv-inline {
 	display: flex;
@@ -2032,6 +2090,52 @@
 	.ow.hv .hv-device-row > :nth-child(3) {
 		display: none;
 	}
+}
+
+/* The toolbox's panel is the page less its 240px menu: below about 900px of page, the menu goes
+   above the panel as a row of cards, so the panel keeps the page's width. */
+@container (max-width: 1160px) {
+	.ow.hv .hv-toolbox-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ow.hv .hv-tools {
+		position: static;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	}
+}
+/* On a phone the lines come first: the list marks the line in use, so the card of it goes, and a
+   line's name takes a second line rather than an ellipsis. */
+@container (max-width: 650px) {
+	.ow.hv .hv-lines .hv-featured {
+		display: none;
+	}
+	.ow.hv .hv-line-row .hv-row-text > strong {
+		overflow: visible;
+		white-space: normal;
+		text-overflow: clip;
+	}
+	.ow.hv .hv-line-list-card {
+		padding: 6px;
+	}
+	.ow.hv .hv-line-row {
+		gap: 10px;
+		padding: 0 10px;
+	}
+	.ow.hv .hv-line-row > .hv-line-latency {
+		min-width: 0;
+	}
+}
+/* The records' toolbar wraps in the panel: its kinds, devices and search on as many lines as
+   they need, never wider than the panel. */
+.ow.hv .hv-tool-panel :is(.ow-records-toolbar, .ow-records-filters) {
+	flex-wrap: wrap;
+}
+.ow.hv .hv-tool-panel .ow-records-filters {
+	flex: 1 1 auto;
+}
+.ow.hv .hv-tool-panel .ow-records-filters .ow-search {
+	flex: 1 1 160px;
+	min-width: 0;
 }
 
 /* The router's tables keep their columns inside the toolbox's narrower panel: they scroll sideways. */

@@ -6,8 +6,13 @@ export function fixture(empty = false, preparing = false) {
 	let signedIn = !empty;
 	const now = Date.now();
 	const id = (n) => 'node:' + String(n).padStart(32, '0');
-	const nodes = ['日本 · 东京', '中国香港', '新加坡', '韩国 · 首尔', '美国 · 洛杉矶', '德国 · 法兰克福'].map((name, i) => ({
+	// Named, coded and placed as the router reads the clients' profile (JP 01, country JP, city
+	// Tokyo); Japan has two nodes, one line; ZZ is the line without a country.
+	const nodes = [['JP 01', 'JP', 'Tokyo'], ['JP 02', 'JP', 'Tokyo'], ['HK 01', 'HK', 'Hong Kong'], ['SG 01', 'SG', 'Singapore'], ['KR 01', 'KR', 'Seoul'],
+		['US 01', 'US', 'Los Angeles'], ['DE 01', 'DE', 'Frankfurt'], ['ZZ 01', 'ZZ', '']].map(([name, country, city], i) => ({
 		name,
+		country,
+		city,
 		id: id(i + 1),
 		protocol: 'anytls',
 		tcp_probe: true,
@@ -182,7 +187,7 @@ export function fixture(empty = false, preparing = false) {
 			{ id: 1, name: '{"en-US":"Basic","zh-CN":"Basic"}', unit_time: 'Day', unit_price: 0, sell: true, show: true,
 				description: '{"zh-CN":"无限流量\\n全球接入\\n多种加密\\n专人服务\\nIP 托管\\n3 台设备\\n200 Mbps+ 带宽保障","en-US":"Unlimited data\\nGlobal access\\nMultiple ciphers\\nPersonal support\\nIP hosting\\n3 devices\\n200 Mbps+ bandwidth"}',
 				discount: [{ quantity: 30, original_price: 999, sell_price: 999, recommend: false }, { quantity: 90, original_price: 2499, sell_price: 2499, recommend: false }, { quantity: 365, original_price: 7999, sell_price: 7999, recommend: true }] },
-		] },
+		], units: { amount_scale: 100, currency_symbol: '¥', currency_unit: 'CNY' } },
 		'POST /v1/public/announcement/read': {},
 		'PUT /v1/public/user/profile': {},
 		'PUT /v1/public/user/device/kick_offline': {},

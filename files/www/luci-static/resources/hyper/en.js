@@ -1393,4 +1393,8 @@ export const en = {
 	"微信支付": "WeChat Pay",
 	"支付宝": "Alipay",
 	"访问保护（DNS 保护）：{state}": "Access protection (DNS protection): {state}",
+	"其他地区": "Other regions",
+	"更换头像": "Change picture",
+	"头像已更新": "Picture updated",
+	"无法读取这张图片，请换一张 JPEG 或 PNG 图片": "Can't read this picture. Choose a JPEG or PNG picture.",
 };

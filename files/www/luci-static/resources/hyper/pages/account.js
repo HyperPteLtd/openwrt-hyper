@@ -7,6 +7,7 @@
 // sees it.
 import { h, fill, icon, glyph, logo, segment, diagnosticMessage } from '../dom.js';
 import { t, lang } from '../i18n.js';
+import { avatar as face } from '../avatar.js';
 import {
 	write, get, api, apiError, activeMembership, localizedText, daysLeft, formatTime, maskEmail, siteURL, siteCurrency, input, field,
 } from './common.js';
@@ -82,9 +83,8 @@ export function displayName(state) {
 	const user = state.profile?.user || {};
 	return user.nickname || (state.email || '').split('@')[0] || t('Hyper 用户');
 }
-const initial = (name) => (Array.from(name || '?')[0] || '?').toUpperCase();
-export const avatar = (name, size = 32) =>
-	h('span', { class: 'hv-avatar', 'aria-hidden': 'true', style: { width: size + 'px', height: size + 'px', fontSize: Math.round(size * 0.44) + 'px' } }, initial(name));
+// The account's picture, else its own face, as every Hyper app draws it (avatar.js).
+export const avatar = (state, size = 32) => face({ user: state.profile?.user, email: state.email }, size);
 
 // What a membership reads as in the sidebar's card and the plans page: its plan and days left.
 export function membershipLine(m) {
@@ -128,7 +128,7 @@ export function sidebarFoot(ui) {
 	}
 	const name = displayName(state);
 	const trigger = h('button', { type: 'button', class: 'hv-account', 'aria-label': t('账户菜单') },
-		avatar(name), h('span', { class: 'hv-account-text' }, h('strong', {}, name), h('small', {}, maskEmail(state.email))));
+		avatar(state), h('span', { class: 'hv-account-text' }, h('strong', {}, name), h('small', {}, maskEmail(state.email))));
 	parts.push(ui.menu(t('账户'), () => [
 		[menuLabel('preferences', t('偏好设置')), () => ui.openSettings('prefs')],
 		[menuLabel('devices', t('设备管理')), () => ui.openSettings('devices')],
@@ -369,11 +369,55 @@ const needsAccount = (ui, d, title, note) =>
 		ui.signIn();
 	}, 'ow-primary hv-pill'));
 
+// A picture the profile takes, as the clients send one: the middle square as a JPEG data URL, at
+// most 256 pixels a side and small enough for one router RPC (uhttpd takes 64 KiB a request);
+// '' when the browser cannot read it.
+async function avatarData(file) {
+	const bitmap = await createImageBitmap(file).catch(() => null);
+	if (!bitmap) return '';
+	const side = Math.min(bitmap.width, bitmap.height);
+	for (const [most, quality] of [[256, 0.85], [256, 0.7], [192, 0.7], [160, 0.6]]) {
+		const n = Math.min(most, side);
+		const canvas = h('canvas', { width: n, height: n });
+		const g = canvas.getContext('2d');
+		g.fillStyle = '#ffffff'; // JPEG has no transparency
+		g.fillRect(0, 0, n, n);
+		g.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, n, n);
+		const url = canvas.toDataURL('image/jpeg', quality);
+		if (url.startsWith('data:image/jpeg') && url.length <= 48 * 1024) return url;
+	}
+	return '';
+}
+
+// 个人资料, as the clients lay it out: the picture and 更换头像, the nickname, the email.
 async function profileTab(ui, d) {
 	if (!ui.account.signedIn) return needsAccount(ui, d, t('个人资料'), t('登录后可以查看和修改个人资料。'));
 	const profile = await ui.account.ready();
 	const user = profile?.user || {};
 	const name = displayName(ui.account);
+	const picture = h('div', { class: 'hv-profile-picture' }, avatar(ui.account, 100));
+	const chooser = h('input', { type: 'file', accept: 'image/jpeg,image/png', hidden: true, 'aria-hidden': 'true', tabindex: -1 });
+	const change = ui.button(t('更换头像'), () => chooser.click(), 'ow-link hv-profile-change');
+	const pictureLine = ui.feedback(change);
+	chooser.addEventListener('change', async () => {
+		const file = chooser.files?.[0];
+		chooser.value = '';
+		if (!file) return;
+		change.disabled = true;
+		try {
+			const data = await avatarData(file);
+			if (!data) throw new Error(t('无法读取这张图片，请换一张 JPEG 或 PNG 图片'));
+			const r = await api(ui, 'PUT', '/v1/public/user/profile', { body: { avatar: data } });
+			if (!r?.ok) throw new Error(apiError(r, t('保存失败')));
+			await ui.account.reload();
+			fill(picture, avatar(ui.account, 100));
+			ui.toast(t('头像已更新'));
+		} catch (e) {
+			ui.report(change, e);
+		} finally {
+			change.disabled = false;
+		}
+	});
 	const nickname = input(ui, { type: 'text', value: user.nickname || '', maxlength: 32, placeholder: name, 'aria-label': t('昵称') });
 	const line = ui.feedback(nickname);
 	const save = ui.button(t('保存'), async () => {
@@ -391,11 +435,11 @@ async function profileTab(ui, d) {
 		save.disabled = !nickname.value.trim() || nickname.value.trim() === (user.nickname || '');
 	});
 	return h('div', { class: 'hv-profile' },
-		avatar(name, 100),
+		h('div', { class: 'hv-profile-head' }, picture, change, chooser, pictureLine),
 		h('label', { class: 'ow-field' }, h('span', {}, t('昵称')), h('div', { class: 'hv-inline' }, nickname, save)),
 		line,
 		h('label', { class: 'ow-field' }, h('span', {}, t('邮箱')), h('input', { type: 'text', value: maskEmail(ui.account.email), readonly: true, 'aria-readonly': 'true' })),
-		h('small', { class: 'ow-muted' }, t('更换邮箱请使用 Hyper 客户端或网站。')),
+		h('small', { class: 'ow-muted hv-profile-note' }, t('更换邮箱请使用 Hyper 客户端或网站。')),
 	);
 }
 

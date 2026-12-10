@@ -19,9 +19,12 @@ trap 'exit 1' INT TERM
 mkdir -p "$tmp/pkg/usr/sbin" "$output"
 [ -z "$(ls -A "$output")" ] || { echo 'Package output directory must be empty' >&2; exit 1; }
 cp -R "$root/files/." "$tmp/pkg"
-# Browsers cache LuCI's ES modules by URL, so each build versions them to load the new interface.
-stamp="$version-${HYPER_PACKAGE_REVISION:-1}"
+# Browsers cache LuCI's ES modules by URL, so each build versions them to load the new interface:
+# by the version, and by the interface's own content, so that a version number used again (the
+# history restarted at 1.0.0) never serves a browser the interface it cached for the earlier one.
 luci="$tmp/pkg/www/luci-static/resources"
+content=$(cd "$luci" && find hyper view/hyper -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-10)
+stamp="$version-${HYPER_PACKAGE_REVISION:-1}-$content"
 find "$luci/hyper" -name '*.js' -exec sed -i -E "s#((from|import\\() *')(\\.\\.?/[^'?]+\\.js)'#\\1\\3?v=$stamp'#g" {} +
 find "$luci/hyper" -name '*.css' -exec sed -i -E "s#url\\('(\\.\\.?/[^'?]+\\.css)'\\)#url('\\1?v=$stamp')#g" {} +
 # L.resource() drops any path part with characters outside its whitelist, such as ? and =,

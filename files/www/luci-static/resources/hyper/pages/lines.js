@@ -2,14 +2,15 @@
 // Copyright (C) 2026 Hyper Pte. Ltd.
 //
 // 全球线路 (M04, M05 no results): 选择你的下一站. All, favourite and recent lines, a search, the
-// latencies measured again, and 自动选择, which measures every line and takes the fastest. The
-// current line on the left; on the right the lines, a press switching to one. The router keeps the
-// choice; the favourites and the recent lines are this browser's.
+// latencies measured again, and 自动选择, which measures every node and takes the fastest. The
+// current line on the left; on the right the lines, one a country as the clients list them
+// (places.js), a press switching to the country's fastest node. The router keeps the choice; the
+// favourites and the recent lines are this browser's.
 import { h, fill, glyph, icon, segment, emptyState, probeMethod } from '../dom.js';
-import { regionOf } from '../regions.js';
 import { router } from './proxy.js';
-import { flag, latencyTone } from './connect.js';
+import { latencyTone } from './connect.js';
 import { HYPER, syncHyper, linePhoto } from './common.js';
+import { flagIcon, linesOf, lineWords, nodeCount } from '../places.js';
 import { t } from '../i18n.js';
 
 const image = (name) => new URL('../img/' + name, import.meta.url).href;
@@ -53,7 +54,9 @@ export async function lines(ui) {
 	const main = cat.groups.find((g) => !g.hidden);
 	const group = intent.mode === 'global' ? { id: '@global', members: cat.nodes.map((n) => n.id) } : main;
 	const nodes = (group?.members || []).map((id) => cat.nodes.find((n) => n.id === id)).filter(Boolean);
-	const favKey = 'hyper.lines.favourites', recentKey = 'hyper.lines.recent';
+	const places = linesOf(nodes);
+	const placeOf = new Map(places.flatMap((l) => l.nodes.map((n) => [n.id, l])));
+	const favKey = 'hyper.lines.favourite-places', recentKey = 'hyper.lines.recent-places';
 	const memory = (ui.memory.lines ||= { tab: 'all', query: '' });
 	let favourites = new Set(store(favKey, []));
 	let recent = store(recentKey, []);
@@ -62,6 +65,14 @@ export async function lines(ui) {
 		return end?.startsWith('node:') ? end : '';
 	};
 	const ms = (id) => net.speeds[id]?.latency?.delay_ms;
+	// A line's latency is its fastest node's; it timed out only when every node did.
+	const lineMs = (l) => {
+		const all = l.nodes.map((n) => ms(n.id)).filter((v) => v != null);
+		return all.length ? Math.min(...all) : null;
+	};
+	const timedOut = (l) => l.nodes.every((n) => net.speeds[n.id]?.error);
+	// The node a press on a line takes: its fastest measured one, else its first.
+	const fastest = (list) => list.map((n) => [n.id, ms(n.id)]).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0]?.[0];
 	let busy = '';
 
 	// The toolbar: the tabs, the search, 刷新延迟 and 自动选择.
@@ -80,9 +91,9 @@ export async function lines(ui) {
 	refresh.prepend(glyph('refresh', 16));
 	const auto = ui.button(t('自动选择'), async () => {
 		await measure(nodes.map((n) => n.id), true);
-		const best = nodes.map((n) => [n.id, ms(n.id)]).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0];
+		const best = fastest(nodes);
 		if (!best) throw new Error(t('没有可用的线路，请稍后重试'));
-		await choose(best[0]);
+		await choose(placeOf.get(best), best);
 	}, 'hv-chip hv-primary');
 	const toolbar = h('div', { class: 'hv-lines-bar' }, tabs, h('span', { class: 'ow-spacer' }), searchBox, refresh, auto);
 	const barLine = ui.feedback(toolbar, 'lines');
@@ -106,58 +117,61 @@ export async function lines(ui) {
 		}
 		if (!quiet) ui.toast(t('测速完成'));
 	}
-	async function choose(id) {
+	async function choose(line, id = fastest(line.nodes) || line.nodes[0].id) {
 		if (!group || id === current()) return;
-		busy = id;
+		busy = line.key;
 		draw();
 		try {
 			await ui.run('select_node', { source: intent.source || HYPER, group: group.id, node: id });
 			net.picks = await ui.rpc('groups').catch(() => net.picks);
 			if (running) net.live.set(group.id, net.picks[group.id]?.applied || id);
-			recent = [id, ...recent.filter((x) => x !== id)].slice(0, 12);
+			recent = [line.key, ...recent.filter((x) => x !== line.key)].slice(0, 12);
 			keep(recentKey, recent);
-			ui.toast(t('已切换线路'), cat.nodes.find((n) => n.id === id)?.name || '');
+			ui.toast(t('已切换线路'), line.name);
 		} finally {
 			busy = '';
 			if (!ui.signal.aborted) draw();
 		}
 	}
-	function row(n, chosen) {
-		const latency = ms(n.id);
-		const fav = favourites.has(n.id);
-		const star = h('button', { type: 'button', class: 'hv-star', 'aria-pressed': String(fav), 'aria-label': fav ? t('取消收藏 {name}', { name: n.name }) : t('收藏 {name}', { name: n.name }) }, icon('star', 16, 1.8));
+	function row(l, chosen) {
+		const latency = lineMs(l);
+		const failed = latency == null && timedOut(l);
+		const fav = favourites.has(l.key);
+		const star = h('button', { type: 'button', class: 'hv-star', 'aria-pressed': String(fav), 'aria-label': fav ? t('取消收藏 {name}', { name: l.name }) : t('收藏 {name}', { name: l.name }) }, icon('star', 16, 1.8));
 		star.addEventListener('click', (e) => {
 			e.stopPropagation();
-			if (favourites.has(n.id)) favourites.delete(n.id);
-			else favourites.add(n.id);
+			if (favourites.has(l.key)) favourites.delete(l.key);
+			else favourites.add(l.key);
 			keep(favKey, [...favourites]);
 			draw();
 		});
-		const b = h('button', { type: 'button', class: 'hv-line-row', role: 'radio', 'aria-checked': String(chosen), 'data-focus-key': 'line:' + n.id },
-			flag(n.name, 40),
-			h('span', { class: 'hv-row-text' }, h('strong', {}, n.name), h('small', {}, chosen ? t('当前线路') : regionOf(n.name)?.name || t('高速线路'))),
+		const b = h('button', { type: 'button', class: 'hv-line-row', role: 'radio', 'aria-checked': String(chosen), 'data-focus-key': 'line:' + l.key },
+			flagIcon(l.code, 40),
+			h('span', { class: 'hv-row-text' }, h('strong', {}, l.name), h('small', {}, chosen ? t('当前线路') : l.key.startsWith('c:') ? nodeCount(l.nodes.length) : t('高速线路'))),
 			star,
-			h('span', { class: 'hv-line-latency ow-num', 'data-tone': net.speeds[n.id]?.error ? 'poor' : latencyTone(latency) },
-				busy === 'measure' ? h('span', { class: 'ow-spinner ow-sm', 'aria-hidden': 'true' }) : latency != null ? latency + ' ms' : net.speeds[n.id]?.error ? t('超时') : '--'),
-			busy === n.id ? h('span', { class: 'ow-spinner', 'aria-hidden': 'true' }) : h('span', { class: 'hv-radio', 'aria-hidden': 'true' }, icon('check', 12, 3)));
-		b.addEventListener('click', () => choose(n.id).catch((e) => ui.report(b, e)));
+			h('span', { class: 'hv-line-latency ow-num', 'data-tone': failed ? 'poor' : latencyTone(latency) },
+				busy === 'measure' ? h('span', { class: 'ow-spinner ow-sm', 'aria-hidden': 'true' }) : latency != null ? latency + ' ms' : failed ? t('超时') : '--'),
+			busy === l.key ? h('span', { class: 'ow-spinner', 'aria-hidden': 'true' }) : h('span', { class: 'hv-radio', 'aria-hidden': 'true' }, icon('check', 12, 3)));
+		// The line in use stays as it is: its node is the one the router chose.
+		b.addEventListener('click', () => (chosen ? null : choose(l).catch((e) => ui.report(b, e))));
 		return b;
 	}
 	// The site's photo of the line's country, else the city the clients open with.
-	const photo = (node) => {
-		const img = h('img', { src: linePhoto(ui.account.profile?.site, regionOf(node?.name || '')?.code) || image('hero-city.jpg'), alt: '', decoding: 'async' });
+	const photo = (line) => {
+		const img = h('img', { src: linePhoto(ui.account.profile?.site, line?.code) || image('hero-city.jpg'), alt: '', decoding: 'async' });
 		img.addEventListener('error', () => { img.src = image('hero-city.jpg'); }, { once: true });
 		return img;
 	};
 	function draw() {
 		const chosen = current();
 		const q = memory.query.trim().toLowerCase();
-		let shown = nodes;
-		if (memory.tab === 'favourites') shown = nodes.filter((n) => favourites.has(n.id));
-		if (memory.tab === 'recent') shown = recent.map((id) => nodes.find((n) => n.id === id)).filter(Boolean);
-		if (q) shown = shown.filter((n) => (n.name + ' ' + (regionOf(n.name)?.name || '')).toLowerCase().includes(q));
+		const using = placeOf.get(chosen);
+		let shown = places;
+		if (memory.tab === 'favourites') shown = places.filter((l) => favourites.has(l.key));
+		if (memory.tab === 'recent') shown = recent.map((key) => places.find((l) => l.key === key)).filter(Boolean);
+		if (q) shown = shown.filter((l) => lineWords(l).includes(q));
 		const focused = list.contains(document.activeElement) ? document.activeElement.dataset.focusKey : '';
-		fill(list, ...(shown.length ? shown.map((n) => row(n, n.id === chosen)) : [
+		fill(list, ...(shown.length ? shown.map((l) => row(l, l === using)) : [
 			emptyState({
 				icon: 'search',
 				title: q ? t('没有找到线路') : memory.tab === 'favourites' ? t('还没有收藏的线路') : t('还没有最近使用的线路'),
@@ -170,8 +184,8 @@ export async function lines(ui) {
 		const node = cat.nodes.find((n) => n.id === chosen);
 		const latency = node ? ms(node.id) : null;
 		fill(featured,
-			h('div', { class: 'hv-featured-photo' }, photo(node),
-				h('div', { class: 'hv-featured-copy' }, h('strong', {}, node?.name || t('自动选择')), h('small', {}, running ? t('当前连接') : t('已选线路')))),
+			h('div', { class: 'hv-featured-photo' }, photo(using),
+				h('div', { class: 'hv-featured-copy' }, h('strong', {}, using?.name || t('自动选择')), h('small', {}, running ? t('当前连接') : t('已选线路')))),
 			h('div', { class: 'hv-featured-figure' }, h('strong', { class: 'ow-num', 'data-tone': latencyTone(latency) }, latency != null ? latency + ' ms' : '-- ms'), h('small', {}, t('线路延迟'))),
 			h('hr'),
 			h('strong', { class: 'hv-featured-kind' }, intent.mode === 'global' ? t('全局 · 高速线路') : t('高速线路')),
