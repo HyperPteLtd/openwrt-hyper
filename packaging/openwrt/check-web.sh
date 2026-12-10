@@ -139,8 +139,19 @@ stage=core-download
 # line (scripts/core.lock) and selects it, known by its version alone.
 core_selected() { hyper-kernel status | jsonfilter -e '@.selected' | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+'; }
 for i in $(seq 1 150); do core_selected && break; sleep 2; done
+# The router asks GitHub's API anonymously, from the runner's shared address. When GitHub has
+# spent that address's requests (its rate_limit, which costs none, says 0 remain), the router
+# waits for its next attempt: the download and the probes after it are left to another run.
+if ! core_selected; then
+ remaining=$(curl -fsS --max-time 20 https://api.github.com/rate_limit 2>/dev/null | jsonfilter -e '@.resources.core.remaining' 2>/dev/null || :)
+ if [ "$remaining" = 0 ]; then
+  echo '::warning::GitHub API rate limit reached for this runner: skipped the download of the core and the TCP probes'
+  exit 0
+ fi
+fi
 if ! core_selected; then
  # The daemon's view, with its last download attempt (bootstrap), and what the kernel directories hold.
+ echo "GitHub API requests left for this runner: ${remaining:-unknown}" >&2
  hyper-kernel status >&2
  rpc_call kernel_read '{"action":"status"}' || :
  cat /tmp/web-result >&2

@@ -322,9 +322,14 @@ jobs:
           RELEASE: ${{ matrix.release }}
         run: |
           . packaging/openwrt/retry.sh
+          # OpenWrt moves a release past its end of life to archive.openwrt.org, and
+          # downloads.openwrt.org stops serving it first (23.05 answers 503).
           fetch() {
-            curl -fsSL --max-time 120 -o "$RUNNER_TEMP/rootfs.tar.gz" \
-              "https://downloads.openwrt.org/releases/$RELEASE/targets/armsr/armv8/openwrt-$RELEASE-armsr-armv8-rootfs.tar.gz"
+            for host in downloads.openwrt.org archive.openwrt.org; do
+              curl -fsSL --max-time 120 -o "$RUNNER_TEMP/rootfs.tar.gz" \
+                "https://$host/releases/$RELEASE/targets/armsr/armv8/openwrt-$RELEASE-armsr-armv8-rootfs.tar.gz" && return 0
+            done
+            return 1
           }
           retry fetch
           docker import --platform linux/arm64 "$RUNNER_TEMP/rootfs.tar.gz" "openwrt-rootfs:$RELEASE"
