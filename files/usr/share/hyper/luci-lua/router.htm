@@ -1,0 +1,58 @@
+<%#
+ LuCI 18.06 and 19.07: the Hyper VPN page (installed as view/hyper/router.htm). It mounts the
+ interface later LuCI loads through view/hyper/router.js, and gives it the call LuCI's rpc
+ module gives there: the same JSON-RPC frame, from controller/hyper.lua's rpc(), and the
+ same errors, which the interface reads.
+-%>
+<%+header%>
+<div id="hyper-root"></div>
+<script type="module">
+const endpoint = '<%=luci.dispatcher.build_url("admin", "services", "hyper", "rpc")%>';
+const token = '<%=luci.dispatcher.context.authtoken%>';
+const resource = '<%=resource%>';
+// Every theme of later LuCI names the page's language; the interface reads it.
+if (!document.documentElement.lang) document.documentElement.lang = '<%=luci.i18n.context.lang%>';
+const statusText = ['Command OK', 'Invalid command', 'Invalid argument', 'Method not found', 'Resource not found',
+	'No data received', 'Permission denied', 'Request timeout', 'Not supported', 'Unspecified error', 'Connection lost'];
+async function call(method, data) {
+	const what = 'RPC call to hyper/' + method;
+	const abort = new AbortController();
+	let late = false;
+	const timer = setTimeout(() => { late = true; abort.abort(); }, 40000);
+	let msg;
+	try {
+		const res = await fetch(endpoint, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ token, method, params: JSON.stringify(data) }),
+			signal: abort.signal
+		});
+		// A session that ended gets LuCI's sign-in page.
+		if (res.status === 403) throw new Error(what + ' failed with error -32002: Access denied');
+		if (!res.ok) throw new Error(what + ' failed with HTTP error ' + res.status + ': ' + (res.statusText || '?'));
+		msg = await res.json().catch(() => null);
+	} catch (e) {
+		if (e.name !== 'AbortError' && e.name !== 'TypeError') throw e;
+		throw new Error(late ? 'XHR request timed out' : 'XHR request aborted by browser');
+	} finally {
+		clearTimeout(timer);
+	}
+	if (!msg || msg.jsonrpc !== '2.0') throw new Error(what + ' returned invalid message frame');
+	if (msg.error) throw new Error(what + ' failed with error ' + msg.error.code + ': ' + msg.error.message);
+	const result = msg.result;
+	if (!Array.isArray(result)) throw new Error(what + ' returned invalid message frame');
+	if (result[0] !== 0)
+		throw new Error(what + ' failed with ubus code ' + result[0] + ': ' + (statusText[result[0]] || 'Unknown error code'));
+	return result.length > 1 ? result[1] : result[0];
+}
+const link = document.createElement('link');
+link.rel = 'stylesheet';
+link.href = resource + '/hyper/style.css';
+document.head.appendChild(link);
+const root = document.getElementById('hyper-root');
+import(resource + '/hyper/app.js').then((module) => module.mount(root, call), (e) => {
+	root.textContent = 'Hyper VPN: ' + e.message;
+});
+</script>
+<%+footer%>

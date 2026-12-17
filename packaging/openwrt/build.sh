@@ -31,6 +31,10 @@ find "$luci/hyper" -name '*.css' -exec sed -i -E "s#url\\('(\\.\\.?/[^'?]+\\.css
 # so the version goes after the resolved URL.
 sed -i -E "s#L\\.resource\\('hyper/(app\\.js|style\\.css)'\\)#L.resource('hyper/\\1') + '?v=$stamp'#g" "$luci/view/hyper/router.js"
 grep -q "app.js') + '?v=" "$luci/view/hyper/router.js" && grep -q "style.css') + '?v=" "$luci/view/hyper/router.js"
+# The LuCI 18.06 page loads the same two files.
+lua_page="$tmp/pkg/usr/share/hyper/luci-lua/router.htm"
+sed -i -E "s#'/hyper/(app\\.js|style\\.css)'#'/hyper/\\1?v=$stamp'#g" "$lua_page"
+grep -q "/hyper/app.js?v=$stamp'" "$lua_page" && grep -q "/hyper/style.css?v=$stamp'" "$lua_page"
 (cd "$tmp/pkg/usr/share/hyper/rules" && sha256sum -c SHA256SUMS)
 (cd "$root" && go run ./cmd/hyper-release rules --check-package "$tmp/pkg/usr/share/hyper/rules")
 mkdir -p "$tmp/pkg/usr/share/licenses/luci-app-hyper"

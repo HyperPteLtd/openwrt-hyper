@@ -9,6 +9,8 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fixture } from './fixture.js';
+import { assetPath, luci18 } from './luci18.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
 	root = path.resolve(here, '../../..'),
@@ -24,6 +26,7 @@ const page = (q) =>
 	`<style>body{margin:0;background:${q.has('light') ? '#fff' : '#1e1e1e'}}</style><link rel="stylesheet" href="/style.css"><div id="app"></div>` +
 	`<script type="module">import {mount} from "/app.js";import {fixture} from "/fixture.js";const f=fixture({signedOut:${q.has('signedout')}});` +
 	'window.model=f;mount(document.querySelector("#app"),async(m,r)=>structuredClone(await f.rpc(m,r)));</script>';
+const luci18Model = fixture();
 const types = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const server = http.createServer(async (req, res) => {
 	try {
@@ -37,7 +40,9 @@ const server = http.createServer(async (req, res) => {
 			res.end(page(url.searchParams));
 			return;
 		}
-		const file = url.pathname === '/fixture.js' ? path.join(here, 'fixture.js') : path.resolve(assets, '.' + url.pathname);
+		// LuCI 18.06's page (luci18.mjs): one router for all its tabs.
+		if (await luci18(req, res, url, luci18Model)) return;
+		const file = url.pathname === '/fixture.js' ? path.join(here, 'fixture.js') : path.resolve(assets, '.' + assetPath(url.pathname));
 		if (url.pathname !== '/fixture.js' && !file.startsWith(assets + path.sep)) throw Error('path');
 		const data = await fs.readFile(file);
 		res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
@@ -59,14 +64,14 @@ const data = /日本|东京|中国香港|新加坡|韩国|首尔|美国|洛杉�
 // HYPER_BROWSER_CHANNEL=chrome runs the installed Chrome instead of Playwright's own browser.
 const browser = await chromium.launch(process.env.HYPER_BROWSER_CHANNEL ? { channel: process.env.HYPER_BROWSER_CHANNEL } : {});
 const failures = [];
-async function open(query, view, viewport = { width: 1280, height: 860 }) {
+async function open(query, view, viewport = { width: 1280, height: 860 }, at = '/') {
 	const tab = await browser.newPage({ viewport });
 	const errors = [];
 	tab.on('pageerror', (e) => errors.push(e.message));
 	tab.on('console', (m) => {
 		if (m.type() === 'error') errors.push(m.text());
 	});
-	await tab.goto(`${base}/?${query}#${view}`);
+	await tab.goto(`${base}${at}?${query}#${view}`);
 	await tab.locator('.ow-main > *').first().waitFor();
 	// The page's own reads and its first poll settle.
 	await tab.waitForTimeout(1200);
@@ -149,6 +154,25 @@ try {
 		await tab.getByRole('button', { name: '立即签到', exact: true }).click();
 		await tab.getByRole('button', { name: '今日已签到', exact: true }).waitFor();
 		if (errors.length) failures.push(`check-in: ${errors.join(' | ')}`);
+		await tab.close();
+	}
+	// LuCI 18.06: the package's template around the pages, each call over HTTP to the Lua bridge's
+	// frame; a theme that names no language takes LuCI's, and a refused call reads as LuCI's.
+	for (const [query, english] of [['lang=zh-cn', false], ['lang=en&nolang', true]]) {
+		for (const view of views) {
+			const name = `luci18-${english ? 'en' : 'zh'}-${view}`;
+			const { tab, errors } = await open(query, view, undefined, '/luci18');
+			if (errors.length) failures.push(`${name}: ${errors.join(' | ')}`);
+			const text = await tab.evaluate(() => document.querySelector('#hyper-root').innerText);
+			assert.ok(text.trim().length > 20, `${name}: an empty page`);
+			look(name, text, english);
+			if (view === 'connect') await tab.screenshot({ path: path.join(output, name + '.png') });
+			await tab.close();
+		}
+	}
+	{
+		const { tab } = await open('lang=zh-cn&badtoken', 'connect', undefined, '/luci18');
+		await tab.getByText('没有权限，请重新登录 LuCI 后重试').waitFor();
 		await tab.close();
 	}
 	// A phone: the sidebar becomes a row of pages.

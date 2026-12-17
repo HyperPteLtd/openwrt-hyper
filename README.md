@@ -14,7 +14,7 @@
 
 ## 安装
 
-需要 LuCI。推荐 fw4；fw3（如 Lean 的 LEDE）上路由器自身流量、Fake-IP 和地区分流不可用。安装包只依赖固件自带的组件，固件缺少的模块（如 TProxy、TUN）由插件的环境检查列出，并给出安装命令。先查看路由器信息：
+需要 LuCI，18.06 及以后的版本都可以（Lean 的 LEDE 等用旧版 LuCI 的固件也能用）。推荐 fw4；fw3（如 Lean 的 LEDE）上路由器自身流量、Fake-IP 和地区分流不可用。安装包只依赖固件自带的组件，固件缺少的模块（如 TProxy、TUN）由插件的环境检查列出，并给出安装命令。先查看路由器信息：
 
 ```sh
 cat /etc/openwrt_release
@@ -24,7 +24,7 @@ cat /etc/openwrt_release
 
 | OpenWrt | 包管理器 | 下载文件 |
 | --- | --- | --- |
-| 23.05 / 24.10 | opkg | `23.05-24.10_luci-app-hyper_<版本>_<架构>.ipk` |
+| 23.05 / 24.10，以及其他用 opkg 的固件 | opkg | `23.05-24.10_luci-app-hyper_<版本>_<架构>.ipk` |
 | 25.12 | apk | `25.12+_luci-app-hyper-<版本>-<架构>.apk` |
 
 从 [GitHub Releases](https://github.com/HyperPteLtd/openwrt-hyper/releases/latest) 下载对应的一个安装包，上传到 `/tmp`，然后通过 SSH 安装

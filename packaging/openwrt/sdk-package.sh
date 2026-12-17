@@ -134,6 +134,20 @@ fi
 rm -f "$root/etc/config/hyper-opkg" "$root/etc/config/hyper.apk-new"
 # 1.0.0 carried the core; opkg removes its files on the upgrade but leaves their directories.
 rmdir "$root/usr/share/hyper/core" "$root/usr/share/licenses/luci-app-hyper/core" 2>/dev/null || :
+# LuCI 18.06 and 19.07 read Lua controllers only, with no menu.d and no JavaScript views: give
+# them the page and the call it makes (usr/share/hyper/luci-lua). Later LuCI gets neither.
+luci=$root/usr/lib/lua/luci
+if [ -f "$luci/dispatcher.lua" ] && [ ! -e "$root/usr/share/ucode/luci/dispatcher.uc" ] &&
+   ! grep -q 'menu\.d' "$luci/dispatcher.lua"; then
+ mkdir -p "$luci/controller" "$luci/view/hyper"
+ cp "$root/usr/share/hyper/luci-lua/controller.lua" "$luci/controller/hyper.lua"
+ cp "$root/usr/share/hyper/luci-lua/router.htm" "$luci/view/hyper/router.htm"
+else
+ rm -f "$luci/controller/hyper.lua" "$luci/view/hyper/router.htm"
+ rmdir "$luci/view/hyper" 2>/dev/null || :
+fi
+# LuCI rebuilds its menu from these caches' absence.
+rm -rf "$root/tmp/luci-indexcache" "$root/tmp/luci-indexcache".* "$root/tmp/luci-modulecache"
 exec sh "$root/usr/libexec/hyper/activate-runtime"
 HOOK
 cat > "$input/prerm" <<'HOOK'
@@ -141,9 +155,14 @@ cat > "$input/prerm" <<'HOOK'
 set -e
 root=${IPKG_INSTROOT:-}
 manager=$root/usr/libexec/hyper/manager
-remove_manager() {
+# What no package manager owns: the manager activation selected, and the LuCI 18.06 page
+# postinst copied.
+remove_unowned() {
  dir=${manager%/*}
  rm -f "$manager" "$dir/.manager.next" "$dir/.manager.previous" "$dir/.activate.lock"
+ rm -f "$root/usr/lib/lua/luci/controller/hyper.lua" "$root/usr/lib/lua/luci/view/hyper/router.htm"
+ rmdir "$root/usr/lib/lua/luci/view/hyper" 2>/dev/null || :
+ rm -rf "$root/tmp/luci-indexcache" "$root/tmp/luci-indexcache".* "$root/tmp/luci-modulecache"
 }
 stop_service() {
  if [ "$(cat /proc/1/comm)" = procd ] || ubus -t 2 list service 2>/dev/null | grep -qx service; then
@@ -154,10 +173,10 @@ stop_service() {
  fi
 }
 case "${PKG_UPGRADE:-0}:${1:-remove}" in 1:*|*:upgrade) [ -n "$root" ] || stop_service; exit 0;; esac
-if [ -n "$root" ]; then remove_manager; exit 0; fi
+if [ -n "$root" ]; then remove_unowned; exit 0; fi
 # The core's runtime directories go with the package, so a reinstall starts from a clean state.
 clean_runtime() { rm -rf /var/run/hyper/core /var/run/hyper/mihomo; }
-if [ ! -e "$manager" ] && [ ! -d /var/run/hyper/network ]; then clean_runtime; remove_manager; exit 0; fi
+if [ ! -e "$manager" ] && [ ! -d /var/run/hyper/network ]; then clean_runtime; remove_unowned; exit 0; fi
 # Removal (also opkg --force-reinstall) restores direct networking only. Kernels, subscriptions,
 # accounts and rule sets stay for the next installation; `hyperd purge` removes them by hand.
 if ! /usr/sbin/hyperd uninstall || ! stop_service; then
@@ -169,7 +188,7 @@ if ! /usr/sbin/hyperd uninstall || ! stop_service; then
 fi
 /etc/init.d/hyper disable
 clean_runtime
-remove_manager
+remove_unowned
 HOOK
 chmod 0755 "$input/preinst" "$input/postinst" "$input/prerm"
 # opkg names a package after its architecture; give the APK the same suffix.

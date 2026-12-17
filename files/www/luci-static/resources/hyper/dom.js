@@ -872,6 +872,8 @@ export function conflictItem(kind, name) {
     return conflictKinds[kind] ? conflictKinds[kind] + ' ' + name : name;
 }
 const errorPatterns = [
+    // LuCI's rpc module (and the LuCI 18.06 page's call) names the call before what was refused.
+    [/^RPC call to \S+ failed with (?:error -?\d+|ubus code \d+): (.+)$/s, (m) => luciErrors[m[1]] || m[0]],
     [/^local health: (.+)$/s, (m) => t('内核健康检查连续失败 · {reason}', { reason: errorMessage(m[1]) })],
     [/^local control unavailable: (.+)$/s, () => t('本地控制接口不可用')],
     [/^(.+) \(release failed: (.+)\)$/s, (m) => t('{error} · 清理接管规则也失败：{reason}', { error: errorMessage(m[1]), reason: errorMessage(m[2]) })],

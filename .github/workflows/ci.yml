@@ -136,6 +136,15 @@ jobs:
       - name: LuCI pages parse and their imports exist
         run: node scripts/check-luci.mjs
 
+      # LuCI 18.06 and 19.07 reach hyperd through the package's Lua controller instead of rpcd's
+      # /ubus: its call, under the Lua and JSON module those releases run.
+      - name: LuCI 18.06 call
+        run: |
+          . packaging/openwrt/retry.sh
+          apt_install() { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends lua5.1 lua-cjson; }
+          retry apt_install
+          LUA=lua5.1 sh scripts/qualification/luci-lua/check.sh
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod

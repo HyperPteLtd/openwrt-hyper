@@ -38,7 +38,13 @@ HYPER_PLAYWRIGHT=/path/to/node_modules/playwright/index.mjs node scripts/qualifi
 node scripts/qualification/ui/serve.mjs 4173
 ```
 
-打开 `http://127.0.0.1:4173/`，地址后加 `?lang=en`、`?light`、`?signedout` 查看英文、浅色和未登录时的样子
+打开 `http://127.0.0.1:4173/`，地址后加 `?lang=en`、`?light`、`?signedout` 查看英文、浅色和未登录时的样子。`/luci18` 是 LuCI 18.06 的页面：渲染软件包的模板，每次调用经 HTTP 发给扮演 Lua 控制器的接口（[luci18.mjs](../scripts/qualification/ui/luci18.mjs)），`check.mjs` 也逐页检查它
+
+LuCI 18.06 控制器的 `rpc()` 用 Lua 5.1 和 lua-cjson 测试（CI 同样运行），假的 `ubus` 记录收到的参数：
+
+```sh
+LUA=lua5.1 sh scripts/qualification/luci-lua/check.sh
+```
 
 界面按 Hyper VPN 2.0 macOS 设计稿实现：配色和字号取自 hyper-desktop 的 DESIGN.md（[hyper.css](../files/www/luci-static/resources/hyper/hyper.css) 把通用样式的颜色换成 Hyper 的，并给出侧边栏和各页），图标由 hyper-desktop 的 `ui/hyper/icons` 生成 [art.js](../files/www/luci-static/resources/hyper/art.js)，图片在 `hyper/img`（已压缩，合计约 520 KB）
 

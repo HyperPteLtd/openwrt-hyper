@@ -164,6 +164,10 @@ FETCH
   awk '$3 == "geoip-cn.mrs" { ip++ } $3 == "geosite-cn.mrs" { site++ }
        END { exit !(ip == 1 && site == 1) }' /usr/share/hyper/rules/CATALOG
   test -s /usr/libexec/hyper/fault-policy && test -x /usr/libexec/hyper/procd-delete
+  # The LuCI 18.06 page ships, stamped like the others, and stays out of later LuCI.
+  grep -q "/hyper/app.js?v=" /usr/share/hyper/luci-lua/router.htm
+  test -s /usr/share/hyper/luci-lua/controller.lua
+  test ! -e /usr/lib/lua/luci/controller/hyper.lua && test ! -e /usr/lib/lua/luci/view/hyper
   echo "Offline runtime size: $(wc -c < /usr/libexec/hyper/manager) bytes; bundled CPU archives removed"
   for cli in hyperd hyper-kernel hyper-net hyper-subscription; do
    test "$(readlink -f "/usr/sbin/$cli")" = /usr/libexec/hyper/manager

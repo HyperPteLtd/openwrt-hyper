@@ -1,13 +1,17 @@
 // The plugin's pages on this machine, without a router: the fixture plays it. For looking at the
 // pages while working on them: node scripts/qualification/ui/serve.mjs [port], then open
 // http://127.0.0.1:<port>/ with ?lang=en, ?signedout, ?light, ?bootstrap (a kernel downloading).
+// /luci18 is LuCI 18.06's page instead (luci18.mjs).
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fixture } from './fixture.js';
+import { assetPath, luci18 } from './luci18.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const assets = path.resolve(here, '../../../files/www/luci-static/resources/hyper');
+const luci18Model = fixture();
 const port = Number(process.argv[2] || process.env.PORT || 4173);
 const types = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 // LuCI's own page around the plugin: Bootstrap's header and footer, light or dark.
@@ -34,7 +38,8 @@ http.createServer(async (req, res) => {
 			res.setHeader('Content-Type', 'text/html;charset=utf-8');
 			return res.end(page(url.searchParams));
 		}
-		const file = url.pathname === '/fixture.js' ? path.join(here, 'fixture.js') : path.resolve(assets, '.' + url.pathname);
+		if (await luci18(req, res, url, luci18Model, 120)) return;
+		const file = url.pathname === '/fixture.js' ? path.join(here, 'fixture.js') : path.resolve(assets, '.' + assetPath(url.pathname));
 		if (url.pathname !== '/fixture.js' && !file.startsWith(assets + path.sep)) throw Error('path');
 		const data = await fs.readFile(file);
 		res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
