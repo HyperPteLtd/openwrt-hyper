@@ -10,7 +10,6 @@ tmp=$(mktemp -d /tmp/hyper-upgrade.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' INT TERM
 fail() { echo "$1" >&2; exit 1; }
-if ! command -v ucode >/dev/null; then fail 'Checking plugin updates requires the ucode command'; fi
 if command -v uclient-fetch >/dev/null; then fetcher=uclient-fetch
 elif command -v curl >/dev/null; then fetcher=curl
 elif command -v wget >/dev/null && wget --version 2>/dev/null | grep -q '^GNU Wget'; then fetcher=wget
@@ -38,45 +37,11 @@ fi
 # Each Release package is built for one OpenWrt architecture; pick this router's.
 arch=$(. /etc/openwrt_release && echo "${DISTRIB_ARCH:-}")
 case "$arch" in ''|*[!a-z0-9_-]*) fail 'Cannot read the router architecture';; esac
-fetch "$origin/latest" release.json 8192
-ucode -F "release=$tmp/release.json" -e '
- let format = ARGV[0], arch = ARGV[1];
- let common = ["x86_64", "i386_pentium4", "aarch64_generic", "aarch64_cortex-a53", "aarch64_cortex-a72",
-     "arm_arm926ej-s", "arm_arm1176jzf-s_vfp", "arm_cortex-a7_neon-vfpv4", "arm_cortex-a9_vfpv3-d16",
-     "arm_cortex-a15_neon-vfpv4", "mips_24kc", "mipsel_24kc"];
- let arches = { opkg: [], apk: [] };
- for (let a in common) { push(arches.opkg, a); push(arches.apk, a); }
- push(arches.opkg, "riscv64_riscv64", "loongarch64_generic");
- push(arches.apk, "riscv64_generic", "loongarch64_generic");
- let repo = "https://github.com/HyperPteLtd/openwrt-hyper/releases";
- if (release.draft !== false || release.prerelease !== false || type(release.tag_name) != "string" ||
-     length(release.tag_name) > 65 || !match(release.tag_name, /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/) ||
-     release.html_url !== repo + "/tag/" + release.tag_name || type(release.assets) != "array" ||
-     length(release.assets) != length(arches.opkg) + length(arches.apk) + 1 ||
-     length(filter(release.assets, x => x.name === "sha256sums")) != 1)
-     die("Invalid official package release");
- if (index(arches[format], arch) < 0) die("No official package for this router architecture");
- let version = substr(release.tag_name, 1);
- // internal/release PackageName; every release is package revision 1.
- let revision = "1";
- let wanted = [];
- for (let a in arches.opkg) push(wanted, ["opkg", a, "23.05-24.10_luci-app-hyper_" + version + "_" + a + ".ipk"]);
- for (let a in arches.apk) push(wanted, ["apk", a, "25.12+_luci-app-hyper-" + version + "-" + a + ".apk"]);
- let selected;
- for (let entry in wanted) {
-     let formatName = entry[0], name = entry[2];
-     let found = filter(release.assets, x => x.name === name);
-     if (length(found) != 1) die("Missing or duplicate package asset");
-     let a = found[0];
-     // GitHub escapes the + of a name in its download address.
-     if (a.state !== "uploaded" || a.browser_download_url !== repo + "/download/" + release.tag_name + "/" + replace(name, "+", "%2B") ||
-         type(a.size) != "int" || a.size < 1 || a.size > 268435456 || type(a.digest) != "string" ||
-         length(a.digest) != 71 || !match(a.digest, /^sha256:[a-f0-9]{64}$/))
-         die("Invalid package asset identity or SHA256 digest");
-     if (formatName == format && entry[1] == arch) selected = a;
- }
- print(version, "\n", revision, "\n", selected.name, "\n", selected.size, "\n", substr(selected.digest, 7), "\n");
-' -- "$pm" "$arch" > "$tmp/selection" || fail 'Cannot verify the official release metadata'
+fetch "$origin/latest" release.json 8192 || fail 'Cannot reach GitHub for the latest release'
+# hyperd checks the Release is the official, complete one (internal/release SelectPackage):
+# no ucode or JSON tool needed, which firmware such as Lean's LEDE lacks.
+/usr/sbin/hyperd release-package "$pm" "$arch" < "$tmp/release.json" > "$tmp/selection" 2>/dev/null ||
+ fail 'Cannot verify the official release metadata'
 {
  IFS= read -r release_version
  IFS= read -r revision

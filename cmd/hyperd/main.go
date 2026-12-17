@@ -36,7 +36,7 @@ var updaterReasons = map[string]bool{
 	"A package update is already in progress": true, "APK identity does not match release": true,
 	"Cannot compare package versions": true, "Cannot download a package matching the release digest": true,
 	"Cannot plan the offline APK upgrade": true, "Cannot read the router architecture": true,
-	"Cannot verify the official release metadata": true, "Checking plugin updates requires the ucode command": true,
+	"Cannot verify the official release metadata": true, "Cannot reach GitHub for the latest release": true,
 	"Checking plugin updates requires an HTTPS downloader (uclient-fetch, curl or GNU Wget)": true,
 	"Installed APK providers changed during preflight":                                       true, "Insufficient temporary storage for update": true,
 	"Invalid installed package version": true, "IPK identity does not match release": true,
@@ -824,6 +824,9 @@ func runDaemon() {
 		c, cancel := context.WithTimeout(ctx, 15*time.Second)
 		defer cancel()
 		_, e = call(c, "notify_network", nil)
+	case len(args) == 3 && args[0] == "release-package":
+		// package-update: GitHub's latest-release response on stdin, this router's installer out.
+		e = releasePackage(os.Stdin, os.Stdout, args[1], args[2])
 	case len(args) == 2 && args[0] == "call":
 		var d []byte
 		d, e = rpcInput(os.Stdin)
@@ -840,7 +843,7 @@ func runDaemon() {
 			}
 		}
 	default:
-		e = errors.New("expected serve, guard, uninstall, purge, notify-clock, notify-network, notify-source SOURCE or call METHOD")
+		e = errors.New("expected serve, guard, uninstall, purge, notify-clock, notify-network, notify-source SOURCE, release-package opkg|apk ARCH or call METHOD")
 	}
 	if e != nil {
 		fmt.Fprintln(os.Stderr, e)

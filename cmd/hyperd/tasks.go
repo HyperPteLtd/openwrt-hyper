@@ -87,10 +87,13 @@ func (s *app) task(id string) (any, error) {
 		return job{ID: id, Stage: stage, Action: "service", Error: problem}, nil
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	x, ok := s.jobs[id]
+	s.mu.Unlock()
 	if !ok {
 		return nil, errors.New("unknown task")
+	}
+	if x.Action == "plugin_update" && x.Stage == "interrupted" {
+		x = s.finishedUpdate(x)
 	}
 	return x, nil
 }

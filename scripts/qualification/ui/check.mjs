@@ -134,6 +134,27 @@ try {
 		if (errors.length) failures.push(`${prefix} dialogs: ${errors.join(' | ')}`);
 		await tab.close();
 	}
+	// The plugin's update: 关于 Hyper's check waits for the router's answer, and the router page
+	// installs it through the service's restart, which interrupts the task.
+	{
+		const { tab, errors } = await open('lang=zh-cn', 'connect');
+		await tab.locator('.hv-side-foot .hv-nav-item').click();
+		const dialog = tab.locator('dialog[open]');
+		await dialog.locator('.hv-tabs > button').nth(4).click();
+		await dialog.locator('.hv-row-button', { hasText: '检查更新' }).click();
+		await dialog.getByText('新版本 1.2.1', { exact: true }).waitFor();
+		await tab.keyboard.press('Escape');
+		await dialog.waitFor({ state: 'detached' });
+		await tab.goto(`${base}/?lang=zh-cn#router`);
+		const row = tab.locator('.ow-kv', { hasText: 'Hyper 插件' });
+		await row.getByRole('button', { name: '检查更新', exact: true }).click();
+		await row.getByText('当前 v1.2.0 · 新版 v1.2.1', { exact: true }).waitFor();
+		await row.getByRole('button', { name: '更新到 v1.2.1…', exact: true }).click();
+		await tab.locator('dialog[open]').getByRole('button', { name: '更新并重启', exact: true }).click();
+		await row.getByText('已安装 v1.2.1，刷新页面后生效', { exact: true }).waitFor({ timeout: 20000 });
+		if (errors.length) failures.push(`plugin update: ${errors.join(' | ')}`);
+		await tab.close();
+	}
 	// Signing in: the email, the code, then the account in the sidebar.
 	{
 		const { tab, errors } = await open('lang=zh-cn&signedout', 'connect');

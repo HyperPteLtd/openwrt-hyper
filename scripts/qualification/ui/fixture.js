@@ -156,6 +156,7 @@ export function fixture(empty = false, preparing = false) {
 			controls.phase || (releasing ? 'releasing'
 				: saved.enabled && saved.mode !== 'direct' ? (starting ? 'starting' : 'running') : 'direct'),
 		activeSince = Date.now() - 86400000;
+	const updates = new Map();
 	const job = (result) => {
 		const task = 'job-' + ++serial;
 		tasks.set(task, { stage: 'done', result });
@@ -622,8 +623,25 @@ export function fixture(empty = false, preparing = false) {
 				if (r.page === 'logs') logs = [];
 				else connections = [];
 				return { cleared: true };
+			// The plugin's own update (package-update through hyperd): a newer release, installed
+			// in a task the package's restart of the service interrupts, as on a router.
+			case 'plugin_check':
+				return job({ installed: '1.2.0-1', candidate: '1.2.1-1', available: true });
+			case 'plugin_update': {
+				const task = 'job-' + ++serial;
+				let reads = 0;
+				updates.set(task, () => {
+					reads++;
+					// Downloading, then the package stops the service; the new version answers again.
+					if (reads === 1) return { stage: 'running' };
+					if (reads <= 4) throw Error('RPC call to hyper/task failed with ubus code 5: No data received');
+					return { stage: 'done', result: { installed: '1.2.1-1', candidate: '1.2.1-1', available: false } };
+				});
+				return { task };
+			}
 			case 'task':
 				refreshTasks.delete(r.task);
+				if (updates.has(r.task)) return updates.get(r.task)();
 				return tasks.get(r.task);
 			default:
 				throw Error('Unexpected fixture operation ' + m);

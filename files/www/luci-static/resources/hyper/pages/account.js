@@ -582,14 +582,15 @@ async function aboutTab(ui) {
 	const version = ui.status.version && ui.status.version !== 'dev' ? ui.status.version : '—';
 	// What the daily check found, until a press asks again.
 	const plugin = ui.status.plugin || {};
-	const status = h('span', { class: 'hv-row-value' }, plugin.available ? t('新版本 {version}', { version: String(plugin.candidate || '').replace(/-r?\d+$/, '') }) : plugin.checked_at ? t('已是最新版本') : t('立即检查'));
+	const release = (v) => String(v || '').replace(/-r?\d+$/, '');
+	const status = h('span', { class: 'hv-row-value' }, plugin.available ? t('新版本 {version}', { version: release(plugin.candidate) }) : plugin.checked_at ? t('已是最新版本') : t('立即检查'));
 	const check = ui.button('', async () => {
 		status.textContent = t('正在检查…');
 		try {
-			const r = await ui.rpc('plugin_check');
-			const latest = r.latest || r.version || '';
-			if (r.available || (latest && latest !== version)) {
-				fill(status, t('新版本 {version}', { version: latest }), icon('right', 14, 2));
+			// The check is a task: its result is the updater's.
+			const r = await ui.run('plugin_check', {});
+			if (r.available) {
+				fill(status, t('新版本 {version}', { version: release(r.candidate) }), icon('right', 14, 2));
 				check.onclick = () => ui.go('router');
 			} else status.textContent = t('已是最新版本');
 		} catch (e) {

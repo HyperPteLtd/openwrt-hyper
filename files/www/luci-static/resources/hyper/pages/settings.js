@@ -198,9 +198,10 @@ function pluginUpdate(ui) {
 		try {
 			show(t('正在检查…'));
 			const info = await ui.run('plugin_check', {});
-			candidate = info.available ? info.candidate : '';
+			// The release, without the package revision (1.2.1-1, 1.2.1-r1).
+			candidate = info.available ? 'v' + info.candidate.replace(/^v/, '').replace(/-r?\d+$/, '') : '';
 			latest = !candidate;
-			const version = 'v' + info.installed.replace(/^v/, '');
+			const version = 'v' + info.installed.replace(/^v/, '').replace(/-r?\d+$/, '');
 			note.textContent = candidate ? t('当前 {version} · 新版 {candidate}', { version, candidate }) : t('当前 {version}', { version });
 		} catch (error) {
 			if (error.name !== 'AbortError') {

@@ -7,7 +7,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
+
+	"github.com/HyperPteLtd/openwrt-hyper/internal/release"
 )
 
 // fakeUpdater stands in for package-update: body is its shell script.
@@ -56,5 +60,88 @@ func TestUpdater(t *testing.T) {
 	s.notePlugin(nil, err)
 	if p := s.pluginStatus(); p.Error != "verified plugin update failed" || p.Installed != "1.0.1-1" {
 		t.Fatal(p)
+	}
+}
+
+// Installing the package restarts this service; the updater goes on. The new service reads the
+// interrupted task from the updater's lock and output.
+func TestInterruptedUpdate(t *testing.T) {
+	dir := fakeUpdater(t, "exit 0")
+	lock := updaterLock
+	t.Cleanup(func() { updaterLock = lock })
+	updaterLock = filepath.Join(dir, "lock")
+	s := &app{jobs: map[string]job{}}
+	interrupted := job{ID: "a", Stage: "interrupted", Action: "plugin_update", Error: "manager restarted before completion"}
+	s.jobs["a"] = interrupted
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Still installing: the lock is held.
+	write("lock", "")
+	f, err := os.Open(updaterLock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	write("plugin-update.out", "")
+	write("plugin-update.log", "Installing luci-app-hyper\n")
+	if x, _ := s.task("a"); x.(job).Stage != "running" {
+		t.Fatal(x)
+	}
+	f.Close()
+	// Done: the updater's answer is the task's.
+	write("plugin-update.out", `{"installed":"1.2.1-1","candidate":"1.2.1-1","available":false}`+"\n")
+	x, _ := s.task("a")
+	if j := x.(job); j.Stage != "done" || j.Error != "" || !strings.Contains(string(j.Result), "1.2.1-1") {
+		t.Fatal(j)
+	}
+	if p := s.pluginStatus(); p == nil || p.Installed != "1.2.1-1" || p.Available {
+		t.Fatal(p)
+	}
+	// Failed: its reason, as the updater gives it.
+	s.jobs["a"] = interrupted
+	write("plugin-update.out", "")
+	write("plugin-update.log", "opkg: detail\nPackage manager did not apply the requested version\n")
+	if x, _ := s.task("a"); x.(job).Stage != "failed" || x.(job).Error != "Package manager did not apply the requested version" {
+		t.Fatal(x)
+	}
+	// Nothing left to read, as after a reboot: still interrupted.
+	s.jobs["a"] = interrupted
+	os.Remove(filepath.Join(dir, "plugin-update.out"))
+	os.Remove(filepath.Join(dir, "plugin-update.log"))
+	if x, _ := s.task("a"); x.(job).Stage != "interrupted" || x.(job).Error != interrupted.Error {
+		t.Fatal(x)
+	}
+}
+
+// package-update reads this router's installer from the Release as five lines.
+func TestReleasePackage(t *testing.T) {
+	dir := t.TempDir()
+	name := release.PackageName("1.2.1", "ipk", "aarch64_generic")
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("installer"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	response := filepath.Join(dir, "latest.json")
+	if _, err := release.FakeLatest(dir, response, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(response)
+	digest, _ := release.Digest(filepath.Join(dir, name))
+	var out strings.Builder
+	if err := releasePackage(strings.NewReader(string(data)), &out, "opkg", "aarch64_generic"); err != nil ||
+		out.String() != "1.2.1\n1\n"+name+"\n9\n"+digest+"\n" {
+		t.Fatalf("%v %q", err, out.String())
+	}
+	for _, args := range [][2]string{{"apk", "aarch64_generic"}, {"ipkg", "aarch64_generic"}, {"opkg", "riscv64_generic"}} {
+		out.Reset()
+		err := releasePackage(strings.NewReader(string(data)), &out, args[0], args[1])
+		// apk's installer is in the Release too; the others are not.
+		if (args[0] == "apk") != (err == nil) {
+			t.Fatal(args, err)
+		}
 	}
 }

@@ -655,7 +655,7 @@ const errorText = {
     'Cannot plan the offline APK upgrade': t('无法规划 APK 升级，可能缺少依赖'),
     'Cannot read the router architecture': t('无法读取路由器架构'),
     'Cannot verify the official release metadata': t('无法验证官方发布信息'),
-    'Checking plugin updates requires the ucode command': t('检查更新需要 ucode 命令'),
+    'Cannot reach GitHub for the latest release': t('无法连接 GitHub 获取最新版本，请检查路由器网络'),
     'Checking plugin updates requires an HTTPS downloader (uclient-fetch, curl or GNU Wget)': t('检查更新需要 HTTPS 下载工具（uclient-fetch、curl 或 GNU Wget）'),
     'Installed APK providers changed during preflight': t('升级检查期间已安装的组件发生变化，请重试'),
     'Insufficient temporary storage for update': t('临时空间不足，无法更新'),

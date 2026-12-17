@@ -604,9 +604,18 @@ export function mount(root, invoke) {
 		if (!accepted.task || accepted.task.startsWith('intent-')) return accepted;
 		const id = accepted.task;
 		track([...new Set([...pending(), id])]);
+		// Installing the plugin restarts the service under this page: until the new version
+		// answers for the task, a read that fails is no outcome.
+		const restarts = method === 'plugin_update' ? Date.now() + 5 * 60000 : 0;
 		for (let pause = 250; !disconnected; pause = Math.min(1600, pause + 150)) {
 			await delay(pause);
-			const info = await rpc('task', { task: id });
+			let info;
+			try {
+				info = await rpc('task', { task: id });
+			} catch (e) {
+				if (Date.now() < restarts) continue;
+				throw e;
+			}
 			if (info.stage === 'running') continue;
 			track(pending().filter((x) => x !== id));
 			if (info.stage !== 'done') {

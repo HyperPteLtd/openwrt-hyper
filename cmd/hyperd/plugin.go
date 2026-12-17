@@ -4,9 +4,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -15,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/HyperPteLtd/openwrt-hyper/internal/release"
 	"github.com/HyperPteLtd/openwrt-hyper/internal/router"
 )
 
@@ -22,9 +26,9 @@ import (
 // and installs the package for this router. hyperd checks once a day (hyper.main.auto_check)
 // and, with hyper.main.auto_update, installs what it finds, as 0.x did.
 
-// updaterPath and updaterRun (where an installation's output goes) are the router's; tests
-// replace them.
-var updaterPath, updaterRun = "/usr/libexec/hyper/package-update", router.RunDir
+// updaterPath, updaterRun (where an installation's output goes) and updaterLock (held while
+// it installs) are the router's; tests replace them.
+var updaterPath, updaterRun, updaterLock = "/usr/libexec/hyper/package-update", router.RunDir, "/var/lock/hyper-package-update"
 
 // pluginState is what the router last learned of a newer plugin version, for the overview.
 type pluginState struct {
@@ -33,6 +37,22 @@ type pluginState struct {
 	Available bool   `json:"available"`
 	CheckedAt int64  `json:"checked_at,omitempty"` // ms
 	Error     string `json:"error,omitempty"`
+}
+
+// releasePackage picks this router's installer from the latest Release for package-update:
+// its version, package revision, file name, size and SHA-256, a line each.
+func releasePackage(in io.Reader, out io.Writer, manager, arch string) error {
+	format := map[string]string{"opkg": "ipk", "apk": "apk"}[manager]
+	data, e := io.ReadAll(io.LimitReader(in, 4<<20))
+	if e != nil || format == "" {
+		return errors.New("invalid official package release")
+	}
+	p, e := release.SelectPackage(data, format, arch)
+	if e != nil {
+		return e
+	}
+	_, e = fmt.Fprintf(out, "%s\n1\n%s\n%d\n%s\n", p.Version, p.Name, p.Size, p.Digest)
+	return e
 }
 
 // updaterFailure is the updater's last line when it is one of its fixed reasons.
@@ -93,6 +113,50 @@ func runUpdater(ctx context.Context, action string) (json.RawMessage, error) {
 		}
 		return out, nil
 	}
+}
+
+// finishedUpdate reads an installation this service's restart interrupted: installing the
+// package restarts it, while package-update, in its own session, goes on. The updater holds
+// its lock until it ends, and its output then says how it went. With neither, as after a
+// reboot, the task stays interrupted.
+func (s *app) finishedUpdate(j job) job {
+	if updaterBusy() {
+		j.Stage, j.Error = "running", ""
+		return j
+	}
+	out, _ := os.ReadFile(filepath.Join(updaterRun, "plugin-update.out"))
+	stderr, _ := os.ReadFile(filepath.Join(updaterRun, "plugin-update.log"))
+	var e error
+	switch {
+	case json.Valid(out):
+		j.Stage, j.Error, j.Result = "done", "", out
+	case len(bytes.TrimSpace(stderr)) > 0:
+		e = updaterFailure(stderr)
+		j.Stage, j.Error, out = "failed", e.Error(), nil
+	default:
+		return j
+	}
+	s.notePlugin(out, e)
+	// The journal keeps it interrupted: after another restart these files tell again.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.jobs[j.ID].Stage == "interrupted" {
+		s.jobs[j.ID] = j
+	}
+	return j
+}
+
+func updaterBusy() bool {
+	f, e := os.Open(updaterLock)
+	if e != nil {
+		return false
+	}
+	defer f.Close()
+	if e := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); e != nil {
+		return errors.Is(e, syscall.EWOULDBLOCK)
+	}
+	_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+	return false
 }
 
 // pluginJob runs the page's check or installation, or the daily one (plugin_auto: check, and

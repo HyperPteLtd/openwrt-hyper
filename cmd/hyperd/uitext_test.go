@@ -91,7 +91,8 @@ var unshown = []string{
 	"network could not be restored",   // uninstall, on the command line
 	"conntrack netlink unavailable",   // errNoNetlink: the traffic count reads /proc instead
 	"truncated netlink message",       // a failed traffic count, read again a few seconds later
-	"expected serve, guard, uninstall, purge, notify-clock, notify-network, notify-source SOURCE or call METHOD",
+	"expected serve, guard, uninstall, purge, notify-clock, notify-network, notify-source SOURCE, release-package opkg|apk ARCH or call METHOD",
+	"invalid official package release", // release-package: package-update reports it in its own words
 }
 
 // The codes and task steps of the imports this version removed: subscriptions by link, by file

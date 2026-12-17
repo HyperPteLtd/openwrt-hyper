@@ -235,7 +235,7 @@ export const en = {
 	"无法规划 APK 升级，可能缺少依赖": "Can't plan the APK upgrade. A dependency may be missing",
 	"无法读取路由器架构": "Can't read the router's architecture",
 	"无法验证官方发布信息": "Can't verify the official release info",
-	"检查更新需要 ucode 命令": "Checking for updates needs the ucode command",
+	"无法连接 GitHub 获取最新版本，请检查路由器网络": "Can't reach GitHub for the latest version. Check the router's network",
 	"检查更新需要 HTTPS 下载工具（uclient-fetch、curl 或 GNU Wget）": "Checking for updates needs an HTTPS downloader (uclient-fetch, curl or GNU Wget)",
 	"升级检查期间已安装的组件发生变化，请重试": "Installed components changed during the upgrade check. Try again",
 	"临时空间不足，无法更新": "Not enough temporary space to update",
