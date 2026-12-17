@@ -45,7 +45,7 @@ export function firewallDetails(env, compact = false) {
 	return rows;
 }
 // What is missing, what that means for the house, and the command that installs what brings it:
-// apk on OpenWrt 25, opkg before.
+// opkg before OpenWrt 25, apk after. opkg first: some opkg routers also carry Alpine's apk.
 export function environmentNeeds(env) {
 	if (!env?.network_requirements?.length) return null;
 	const missing = t('{items}。', { items: env.network_requirements.map((item) => networkRequirements.get(item) || item).join(t('；')) });
@@ -54,8 +54,8 @@ export function environmentNeeds(env) {
 	const choices = (env.firewall_packages || []).map((p) => p.split(/\s*\/\s*/));
 	const packages = choices.map((c) => c[0]).join(' ');
 	const others = choices.filter((c) => c.length > 1).map((c) => t('{package} 也可换成 {alternatives}', { package: c[0], alternatives: c.slice(1).join(t(' 或 ')) }));
-	const command = packages && 'if command -v apk >/dev/null; then apk update && apk add ' + packages +
-		'; else opkg update && opkg install ' + packages + '; fi';
+	const command = packages && 'if command -v opkg >/dev/null; then opkg update && opkg install ' + packages +
+		'; else apk update && apk add ' + packages + '; fi';
 	const install = command ? (others.length ? t('安装下面的软件包后重新检查（{others}）：', { others: others.join(t('，')) }) : t('安装下面的软件包后重新检查：')) : '';
 	return h('div', { class: 'ow-needs' },
 		h('h3', {}, t('需要处理')),
