@@ -14,7 +14,7 @@
 
 ## 安装
 
-需要 LuCI、firewall4，以及与固件匹配的软件源。先查看路由器信息：
+需要 LuCI、防火墙（fw4；或 fw3 加 iptables-mod-tproxy，如 Lean 的 LEDE），以及与固件匹配的软件源。先查看路由器信息：
 
 ```sh
 cat /etc/openwrt_release

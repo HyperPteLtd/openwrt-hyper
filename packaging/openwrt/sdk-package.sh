@@ -196,7 +196,10 @@ case "$RELEASE" in
   ;;
  *)
   mkdir -p "$pkg/CONTROL"
-  comma_deps=$(echo "$deps" | sed 's/ /, /g')
+  # fw3 firmware (Lean's LEDE and its forks) runs iptables: its firewall and TProxy module
+  # stand in for fw4's, and firmware with fw4 keeps the first choice. apk has no alternatives,
+  # and every 25.12 image runs fw4.
+  comma_deps=$(echo "$deps" | sed 's/ /, /g; s/firewall4/firewall4 | firewall/; s/kmod-nft-tproxy/kmod-nft-tproxy | iptables-mod-tproxy/')
   # opkg prunes automatically installed dependencies removed in an upgrade,
   # even without --autoremove. It compares every alternative of Depends and
   # Recommends. The first alternative is already mandatory on every install.
