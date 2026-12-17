@@ -8,10 +8,10 @@ input=/tmp/input
 pkg="$input/pkg"
 feed=/tmp/feed
 name=luci-app-hyper
-# The dependencies 0.x declared, so a router upgrading from it (offline, by its own
-# updater) already has every one: fw4 with TProxy, the TUN driver, full iproute2 for policy
-# routing, jsonfilter and the CA bundle for HTTPS.
-deps='libc luci-base procd busybox rpcd jsonfilter firewall4 kmod-nft-tproxy kmod-tun ip-full ca-bundle'
+# Alternative DNS, firewall, TLS and iproute2 implementations are firmware
+# capabilities. Do not ask the package manager to replace a functioning one.
+# The environment check names whatever this firmware lacks.
+deps='libc luci-base procd busybox'
 runtime=$pkg/usr/libexec/hyper
 payload=$pkg/tmp/hyper-package-payload
 install -d -m 1777 "$pkg/tmp"
@@ -196,10 +196,7 @@ case "$RELEASE" in
   ;;
  *)
   mkdir -p "$pkg/CONTROL"
-  # fw3 firmware (Lean's LEDE and its forks) runs iptables: its firewall and TProxy module
-  # stand in for fw4's, and firmware with fw4 keeps the first choice. apk has no alternatives,
-  # and every 25.12 image runs fw4.
-  comma_deps=$(echo "$deps" | sed 's/ /, /g; s/firewall4/firewall4 | firewall/; s/kmod-nft-tproxy/kmod-nft-tproxy | iptables-mod-tproxy/')
+  comma_deps=$(echo "$deps" | sed 's/ /, /g')
   # opkg prunes automatically installed dependencies removed in an upgrade,
   # even without --autoremove. It compares every alternative of Depends and
   # Recommends. The first alternative is already mandatory on every install.

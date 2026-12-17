@@ -14,7 +14,7 @@
 
 ## 安装
 
-需要 LuCI、防火墙（fw4；或 fw3 加 iptables-mod-tproxy，如 Lean 的 LEDE），以及与固件匹配的软件源。先查看路由器信息：
+需要 LuCI。推荐 fw4；fw3（如 Lean 的 LEDE）上路由器自身流量、Fake-IP 和地区分流不可用。安装包只依赖固件自带的组件，固件缺少的模块（如 TProxy、TUN）由插件的环境检查列出，并给出安装命令。先查看路由器信息：
 
 ```sh
 cat /etc/openwrt_release
@@ -32,15 +32,13 @@ cat /etc/openwrt_release
 **OpenWrt 23.05 / 24.10**
 
 ```sh
-opkg update
 opkg install /tmp/23.05-24.10_luci-app-hyper_*.ipk
 ```
 
 **OpenWrt 25.12**
 
 ```sh
-apk update
-apk add --allow-untrusted /tmp/25.12+_luci-app-hyper-*.apk
+apk add --no-network --allow-untrusted /tmp/25.12+_luci-app-hyper-*.apk
 ```
 
 APK 未由固件信任的仓库签名，因此安装时需要 `--allow-untrusted`

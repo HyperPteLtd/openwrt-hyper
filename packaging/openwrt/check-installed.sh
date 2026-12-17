@@ -46,7 +46,7 @@ stage_release() {
   # opkg reads a single < as <=.
   relation='>='
   if opkg compare-versions "$published" '<<' "$candidate"; then relation='<'; fi
-  deps=$(sed -n 's/^Depends: //p' /tmp/release-control | sed 's/ *|[^,]*//g' | tr ',' ' ')
+  deps=$(sed -n 's/^Depends: //p' /tmp/release-control | tr ',' ' ')
  fi
  if [ "$relation" != '<' ]; then
   echo "Skipping the upgrade from the latest release: $published is not older than this build, $candidate" >&2
@@ -114,8 +114,7 @@ FETCH
    tar -xzOf /tmp/verified-feed/*.ipk ./control.tar.gz | tar -xzO ./control > /tmp/package-control
    test "$(sed -n 's/^Architecture: //p' /tmp/package-control)" = "${HYPER_PACKAGE_ARCH:-all}"
    sed -n 's/^Version: //p' /tmp/package-control > /tmp/test-candidate-version
-   # The first choice of each alternative: the stock images run fw4.
-   depends=$(sed -n 's/^Depends: //p' /tmp/package-control | sed 's/ *|[^,]*//g' | tr ',' ' ')
+   depends=$(sed -n 's/^Depends: //p' /tmp/package-control | tr ',' ' ')
    test -n "$depends"
    stage_release
    # Fetches from the firmware's own feeds; Hyper's packages are never retried.

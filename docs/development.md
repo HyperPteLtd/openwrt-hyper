@@ -57,7 +57,7 @@ procd 运行 `hyperd serve` 与 `hyperd guard`。rpcd 插件 `/usr/libexec/rpcd/
 
 ### 从 0.x 升级
 
-0.x 的软件包依赖与本版本相同，因此 0.x 离线更新无需新依赖。新包的 preinst 停止 0.x 服务并释放它的接管。`/etc/config/hyper` 是 conffile，升级后仍是 0.x 的分区；hyperd 首次启动时（[legacy.go](../cmd/hyperd/legacy.go)）把它们迁移为 `hyper.main` 和路由意图，自定义关键词名单变为自定义规则，关闭的分流规则在登录状态下交给账户订阅，然后删除 0.x 的文件。会话和设备标识不变
+本版本与上游一样只依赖 libc、luci-base、procd 和 busybox，因此 0.x 离线更新无需新依赖。0.x 及 1.1.1 之前声明的依赖（fw4 的 TProxy 模块、TUN 驱动、ip-full 等）升级后保留：opkg 看新包的 Recommends，apk 由插件的更新程序在同一次安装中保留。新包的 preinst 停止 0.x 服务并释放它的接管。`/etc/config/hyper` 是 conffile，升级后仍是 0.x 的分区；hyperd 首次启动时（[legacy.go](../cmd/hyperd/legacy.go)）把它们迁移为 `hyper.main` 和路由意图，自定义关键词名单变为自定义规则，关闭的分流规则在登录状态下交给账户订阅，然后删除 0.x 的文件。会话和设备标识不变
 
 ## 内核
 
