@@ -133,52 +133,6 @@ func (c *collector) serviceList(data []byte) error {
 	}
 	return nil
 }
-func (c *collector) nft(data []byte) error {
-	var list struct {
-		Entries []map[string]json.RawMessage `json:"nftables"`
-	}
-	if e := json.Unmarshal(data, &list); e != nil {
-		return e
-	}
-	if list.Entries == nil {
-		return errors.New("invalid ruleset")
-	}
-	for _, row := range list.Entries {
-		for kind, raw := range row {
-			var obj struct {
-				Name, Table, Family, Comment string
-				Expr                         []json.RawMessage
-			}
-			if e := json.Unmarshal(raw, &obj); e != nil {
-				return e
-			}
-			if kind == "table" && obj.Name == "hyper" && obj.Family == "inet" && (obj.Comment != "hyper-owned-v1" || !c.own.activeNft) {
-				c.add("nft", "inet hyper (unknown owner)", "")
-			}
-			if kind == "table" && obj.Name == "hyper_hold" && obj.Family == "inet" && (obj.Comment != "hyper-fault-v1" || !c.own.holdNft) {
-				c.add("nft", "inet hyper_hold (unknown owner)", "")
-			}
-			for _, label := range []string{obj.Name, obj.Table, obj.Comment} {
-				if who := owner(label); who != "" {
-					c.add("nft", obj.Family+" "+kind+" "+who, who)
-				}
-			}
-			for _, expr := range obj.Expr {
-				var edge struct{ Jump, Goto *struct{ Target string } }
-				if json.Unmarshal(expr, &edge) == nil {
-					for _, v := range []*struct{ Target string }{edge.Jump, edge.Goto} {
-						if v != nil {
-							if who := owner(v.Target); who != "" {
-								c.add("nft", obj.Family+" jump "+who, who)
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	return nil
-}
 func (c *collector) xt(family string, data []byte) error {
 	fam := "4"
 	if strings.HasPrefix(family, "ip6") {
@@ -450,7 +404,7 @@ func Scan(ctx context.Context) []Resource {
 	if err != nil || (backend != "fw4" && backend != "fw3") {
 		c.add("unverified", "running firewall backend", "")
 	}
-	c.inspectCmd(ctx, "nft", backend == "fw4", c.nft, "-j", "list", "ruleset")
+	c.inspectNft(ctx, backend == "fw4")
 	for _, family := range []string{"ip", "ip6"} {
 		seenLegacy := false
 		for _, suffix := range []string{"tables-legacy-save", "tables-save"} {
