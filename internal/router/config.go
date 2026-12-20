@@ -24,8 +24,8 @@ import (
 	"github.com/HyperPteLtd/openwrt-hyper/internal/subscription"
 )
 
-const Global = "@global"
-const Local = "@default"
+const Global = subscription.GlobalSelector
+const Local = subscription.LocalSelector
 const TProxyPort = 19762
 const MixedPort = 19763
 const DNSPort = 19764
@@ -595,7 +595,8 @@ func build(i Intent, p subscription.Profile, c kernel.TargetCapabilities, n Netw
 		}
 		if native == "select" {
 			saved := i.Choices[i.Source][id]
-			if saved == "" {
+			// Preflight runs before the committed profile can prune the old choice.
+			if saved == "" || p.StaleHyperChoice(id, saved) {
 				saved = stringOption(opts, "default")
 			}
 			if saved != "" {

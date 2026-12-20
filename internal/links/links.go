@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/textproto"
 	"net/url"
 	"strconv"
 	"strings"
@@ -191,15 +192,7 @@ func parse(scheme, line string) (model.Object, string) {
 			))
 		}
 	case "naive+https", "naive+quic", "naive":
-		// the mihomo core's native Naive; Cronet verifies the server itself.
-		password, _ := u.User.Password()
-		out = proxy.Merge(base, model.New(
-			"type", "naive",
-			"username", u.User.Username(),
-			"password", password,
-			"sni", q.Get("sni"),
-			"quic", scheme == "naive+quic",
-		))
+		return naive(base, u, q, scheme == "naive+quic")
 	case "socks5", "socks", "socks5h":
 		user, password := credentials(u)
 		out = proxy.Merge(base, model.New("type", "socks5", "username", user, "password", password, "udp", true))
@@ -300,6 +293,75 @@ func parse(scheme, line string) (model.Object, string) {
 		return nil, reason
 	}
 	return finish(out, q)
+}
+
+// Naive follows openweir/subconv v1.2.5 for the default port, concurrency and
+// extra headers. The Hyper service supports UDP over TCP on both transports.
+func naive(base model.Object, u *url.URL, q url.Values, quic bool) (model.Object, string) {
+	if u.Port() == "" {
+		base.Set("port", 443)
+	} else if port, err := strconv.Atoi(u.Port()); err != nil || port < 1 || port > 65535 {
+		return nil, "invalid Naive port"
+	}
+	if strings.Contains(u.User.Username(), ":") {
+		return nil, "invalid Naive username"
+	}
+	password, _ := u.User.Password()
+	out := proxy.Merge(base, model.New(
+		"type", "naive", "username", u.User.Username(), "password", password,
+		"sni", q.Get("sni"), "quic", quic,
+	))
+	if quic {
+		cc := q.Get("quic-congestion-control")
+		switch cc {
+		case "":
+		case "bbr", "bbr2", "cubic", "reno":
+			out.Set("quic-congestion-control", cc)
+		default:
+			return nil, "unsupported Naive congestion control"
+		}
+	}
+	if q.Has("insecure-concurrency") {
+		n, err := strconv.Atoi(q.Get("insecure-concurrency"))
+		if err != nil || n < 0 {
+			return nil, "invalid Naive concurrency"
+		}
+		out.Set("insecure-concurrency", n)
+	}
+	headers := make(map[string]string)
+	for _, block := range q["extra-headers"] {
+		for line := range strings.SplitSeq(block, "\r\n") {
+			if line == "" {
+				continue
+			}
+			name, value, ok := strings.Cut(line, ":")
+			if !ok || name == "" || name[0] == '-' || strings.ContainsAny(line, "\r\n\x00") {
+				return nil, "invalid Naive header"
+			}
+			for _, ch := range name {
+				if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || strings.ContainsRune("!#$%&'*+-.^_\x60|~", ch)) {
+					return nil, "invalid Naive header"
+				}
+			}
+			name = textproto.CanonicalMIMEHeaderKey(name)
+			switch name {
+			case "Padding", "Proxy-Authorization", "Host", "Connection", "Proxy-Connection", "Transfer-Encoding", "Content-Length", "Upgrade":
+				return nil, "managed Naive header"
+			}
+			if _, exists := headers[name]; exists {
+				return nil, "invalid Naive header"
+			}
+			headers[name] = strings.TrimSpace(value)
+		}
+	}
+	if len(headers) > 0 {
+		out.Set("headers", headers)
+	}
+	if !q.Has("udp") || flag(q, "udp") {
+		out.Set("udp", true)
+		out.Set("udp-over-tcp", true)
+	}
+	return out, ""
 }
 
 // stream adds the Xray share-link transport and security parameters of VLESS and Trojan (and

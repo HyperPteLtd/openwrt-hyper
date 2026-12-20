@@ -80,12 +80,12 @@ func TestRouterSaysItselfFromItsFiles(t *testing.T) {
 		t.Fatal(got)
 	}
 	// The subscription delivery renders by the agent: share links for the legacy one...
-	c.Request(t.Context(), http.MethodGet, SubscribePath+"/location", Options{NoAuth: true})
+	c.Request(t.Context(), http.MethodGet, SubscribePath+"/location", Options{Delivery: true, LegacyLinks: true})
 	if got.Get("User-Agent") != legacyAgent || got.Get("X-Device-Name") != "" {
 		t.Fatal(got)
 	}
 	// ...and the clients' mihomo profile for the router's own, with the token in a header.
-	c.Request(t.Context(), http.MethodGet, SubscribePath, Options{NoAuth: true, ClientAgent: true, Header: map[string]string{"token": "tok"}})
+	c.Request(t.Context(), http.MethodGet, SubscribePath, Options{Delivery: true, Header: map[string]string{"token": "tok"}})
 	if ua := got.Get("User-Agent"); !serverProduct.MatchString(ua) || !serverMihomo.MatchString(ua) || serverLibbox.MatchString(ua) || got.Get("token") != "tok" {
 		t.Fatal(got)
 	}

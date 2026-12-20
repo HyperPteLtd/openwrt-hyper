@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Hyper Pte. Ltd.
 
-// Package hypersync reads the signed-in Hyper account's subscription as the desktop client does
-// (hyper-desktop api/clients/profile_delivery.py):
+// Package hypersync uses the desktop client's device and delivery API with the router's
+// mihomo profile. The paths below are defaults, discovered from /v1/common/site/config.
 //
 //  1. GET /v1/public/user/subscribe                 -> subscription token (device session)
 //  2. X25519 key pair, then GET <api>/api/subscribe?client_public_key= with the token in the
@@ -14,7 +14,7 @@
 //
 // A deployment that renders no such profile is read in the Hyper app's earlier flow instead
 // (app-client subscribe/client.ts): GET <api>/api/subscribe/location?token= for the countries,
-// then per country GET <api>/api/subscribe?token=&country=&client_public_key=, each opened as in
+// then per country GET <api>/api/subscribe?country=&client_public_key=, each opened as in
 // 2 -> REMARKS=/STATUS=/share links.
 //
 // It only reads: the subscription layer turns a Feed into a profile. Results are dropped when
@@ -40,6 +40,7 @@ import (
 	"github.com/HyperPteLtd/openwrt-hyper/internal/account"
 	"github.com/HyperPteLtd/openwrt-hyper/internal/crypt"
 	"github.com/HyperPteLtd/openwrt-hyper/internal/lazyre"
+	"github.com/HyperPteLtd/openwrt-hyper/internal/links"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -53,13 +54,17 @@ const (
 var (
 	ErrNotSignedIn    = errors.New("not_signed_in")
 	ErrSessionChanged = account.ErrSessionChanged
-	// ErrLoginRequired: the server no longer accepts the session (HTTP 401).
+	// ErrLoginRequired: the server no longer accepts the session (HTTP 401 or code 40004).
 	ErrLoginRequired = errors.New("login_required")
 	// ErrNoSubscription: the account has no subscription the router can use.
 	ErrNoSubscription = errors.New("no_subscription")
 
 	errTokenUnreachable     = errors.New("subscription_token_unreachable")
 	errTokenFailed          = errors.New("subscription_token_failed")
+	errTokenMissing         = errors.New("subscription_token_missing")
+	errDeliveryDenied       = errors.New("subscription_delivery_denied")
+	errInvalidPath          = errors.New("subscription_path_invalid")
+	errInvalidProfile       = errors.New("subscription_profile_invalid")
 	errLocationsUnreachable = errors.New("locations_unreachable")
 	errLocationsFailed      = errors.New("locations_failed")
 	errNoCountries          = errors.New("no_countries")
@@ -115,6 +120,7 @@ type run struct {
 	*Reader
 	ctx      context.Context
 	identity string
+	path     string // subscription path for this read, never a new origin
 	way      string // the way out that last worked
 }
 
@@ -162,45 +168,17 @@ func (r *Reader) Read(ctx context.Context) (*Feed, error) {
 		return nil, ErrNotSignedIn
 	}
 	run := &run{Reader: r, ctx: ctx, identity: sess.Identity()}
-	var token string
-	res, err := run.read(func(way string) account.Result {
-		res, tok := r.Client.RefreshSubscriptionToken(ctx, way)
-		token = tok
-		return res
-	})
+	token, err := run.token()
 	if err != nil {
 		return nil, err
 	}
-	if !res.OK {
-		switch {
-		case res.Status == http.StatusUnauthorized:
-			return nil, ErrLoginRequired
-		case res.Error == "no_subscription":
-			return nil, ErrNoSubscription
-		case res.Error == account.ErrSessionChanged.Error():
-			return nil, ErrSessionChanged
-		}
-		msg := ""
-		if res.Msg != nil {
-			msg = *res.Msg
-		}
-		r.logf("Failed to get the subscription token: %s", firstNonEmpty(msg, res.Error, fmt.Sprintf("HTTP %d", res.Status)))
-		return nil, failure(res, errTokenUnreachable, errTokenFailed)
-	}
-
-	feed := &Feed{}
-	// The clients' mihomo profile, as the desktop client reads it; else the countries' links.
-	body, why, err := run.profile(token)
-	switch {
-	case err != nil:
+	run.path, err = run.deliveryPath()
+	if err != nil {
 		return nil, err
-	case why != "":
-		r.logf("No client profile (%s): reading the countries' links.", why)
-		if err := run.links(token, feed); err != nil {
-			return nil, err
-		}
-	default:
-		feed.Profile = body
+	}
+	feed := &Feed{}
+	if err := run.profile(token, feed); err != nil {
+		return nil, err
 	}
 	feed.Catalog, err = run.catalog()
 	if errors.Is(err, ErrSessionChanged) {
@@ -212,11 +190,83 @@ func (r *Reader) Read(ctx context.Context) (*Feed, error) {
 	return feed, nil
 }
 
+func (r *run) token() (string, error) {
+	var token string
+	res, err := r.read(func(way string) account.Result {
+		res, tok := r.Client.RefreshSubscriptionToken(r.ctx, way)
+		token = tok
+		return res
+	})
+	if err != nil {
+		return "", err
+	}
+	if !res.OK {
+		switch {
+		case res.Status == http.StatusUnauthorized || (res.Code != nil && *res.Code == 40004):
+			return "", ErrLoginRequired
+		case res.Error == "subscription_token_missing":
+			return "", errTokenMissing
+		case res.Error == "no_subscription":
+			return "", ErrNoSubscription
+		case res.Error == account.ErrSessionChanged.Error():
+			return "", ErrSessionChanged
+		}
+		msg := ""
+		if res.Msg != nil {
+			msg = *res.Msg
+		}
+		r.logf("Failed to get the subscription token: %s", firstNonEmpty(msg, res.Error, fmt.Sprintf("HTTP %d", res.Status)))
+		return "", failure(res, errTokenUnreachable, errTokenFailed)
+	}
+
+	return token, nil
+}
+
+// Never let a configured path change the origin or supply a query, even on a legacy read.
+var deliveryPattern = lazyre.New(`^[a-zA-Z0-9._~/-]+$`)
+
+func (r *run) deliveryPath() (string, error) {
+	res, err := r.read(func(way string) account.Result {
+		return r.Client.Request(r.ctx, "GET", "/v1/common/site/config", account.Options{NoAuth: true, Proxy: way})
+	})
+	if err != nil {
+		return "", err
+	}
+	if res.Status == http.StatusNotFound {
+		return account.SubscribePath, nil
+	}
+	if !res.OK {
+		return "", failure(res, errTokenUnreachable, errInvalidPath)
+	}
+	var config struct {
+		Subscribe struct {
+			Path string `json:"subscribe_path"`
+		} `json:"subscribe"`
+	}
+	if json.Unmarshal(res.Data, &config) != nil {
+		return "", errInvalidPath
+	}
+	path := strings.TrimSpace(config.Subscribe.Path)
+	if path == "" {
+		return account.SubscribePath, nil
+	}
+	path = strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/")
+	if !deliveryPattern().MatchString(path) {
+		return "", errInvalidPath
+	}
+	for part := range strings.SplitSeq(path, "/") {
+		if part == "" || part == ".." || part == "." {
+			return "", errInvalidPath
+		}
+	}
+	return "/" + path, nil
+}
+
 // links reads the countries' share links into feed, the Hyper app's earlier flow: every country
 // failing is an error; some failing are listed in Failed.
 func (r *run) links(token string, feed *Feed) error {
 	loc, err := r.read(func(way string) account.Result {
-		return r.Client.Request(r.ctx, "GET", account.SubscribePath+"/location", account.Options{NoAuth: true, Proxy: way,
+		return r.Client.Request(r.ctx, "GET", r.path+"/location", account.Options{Delivery: true, LegacyLinks: true, Proxy: way,
 			Timeout: 20 * time.Second, Query: map[string]string{"token": token}})
 	})
 	if err != nil {
@@ -235,7 +285,7 @@ func (r *run) links(token string, feed *Feed) error {
 	}
 
 	for _, c := range countries {
-		body, err := r.country(token, c)
+		body, _, err := r.delivery(token, c.Code)
 		if errors.Is(err, ErrSessionChanged) {
 			return err
 		}
@@ -269,41 +319,78 @@ func failure(res account.Result, unreachable, failed error) error {
 	return failed
 }
 
-// MaxProfile is the largest client profile read: the desktop client's bound (profile.py).
+// MaxProfile is the largest client profile read: the bound on its decrypted YAML.
 const MaxProfile = 4 << 20
 
-// profile reads the clients' mihomo profile as the desktop client does: the token in a header,
-// the router's own User-Agent, the body sealed for a one-time key. why says, for the log, why
-// the service rendered none (the countries' links are read then); err is the account changing.
-func (r *run) profile(token string) (body []byte, why string, err error) {
+// delivery reads one sealed document with its own key and subscription
+// credential. A country selects the legacy share-link format.
+func (r *run) delivery(token, country string) ([]byte, int, error) {
 	priv, pub, err := crypt.Keygen(rand.Reader)
 	if err != nil {
-		return nil, "no key", nil
+		return nil, 0, err
+	}
+	q := map[string]string{"client_public_key": crypt.EncodeB64URL(pub)}
+	if country != "" {
+		q["country"] = country
 	}
 	res, err := r.read(func(way string) account.Result {
-		return r.Client.Request(r.ctx, "GET", account.SubscribePath, account.Options{NoAuth: true, Raw: true, Proxy: way, ClientAgent: true,
-			Timeout: 30 * time.Second, Header: map[string]string{"token": token}, Query: map[string]string{"client_public_key": crypt.EncodeB64URL(pub)}})
+		return r.Client.Request(r.ctx, http.MethodGet, r.path, account.Options{
+			Delivery: true, LegacyLinks: country != "", Raw: true, Proxy: way,
+			Timeout: 30 * time.Second, Header: map[string]string{"token": token}, Query: q,
+		})
 	})
 	if err != nil {
-		return nil, "", err
+		return nil, 0, err
 	}
 	if !res.OK {
-		return nil, fmt.Sprintf("HTTP %d", res.Status), nil
+		return nil, res.Status, fmt.Errorf("HTTP %d", res.Status)
 	}
-	if body, err = decryptBody(res.Body, priv); err != nil {
-		return nil, "not sealed for this key", nil
+	body, err := decryptBody(res.Body, priv)
+	if err != nil || len(body) > MaxProfile {
+		return nil, res.Status, errInvalidProfile
 	}
-	if len(body) > MaxProfile {
-		return nil, "larger than a profile", nil
-	}
-	if why = CheckProfile(body); why != "" {
-		return nil, why, nil
-	}
-	return body, "", nil
+	return body, res.Status, nil
 }
 
-// CheckProfile says why body is not the clients' mihomo profile (hyper-desktop
-// models/connection/profile.py parse_profile), "" when it is: it needs its hypervpn metadata of
+// Only a 403 on delivery asks for another membership read. Never fall
+// through to the country API after a refusal or a broken envelope.
+func (r *run) profile(token string, feed *Feed) error {
+	body, status, err := r.delivery(token, "")
+	retried := status == http.StatusForbidden
+	if retried {
+		token, err = r.token()
+		if err != nil {
+			return err
+		}
+		body, status, err = r.delivery(token, "")
+	}
+	if errors.Is(err, ErrSessionChanged) || errors.Is(err, errInvalidProfile) {
+		return err
+	}
+	if status == http.StatusUnauthorized || retried && err != nil {
+		return errDeliveryDenied
+	}
+	if err == nil {
+		if CheckProfile(body) == "" {
+			feed.Profile = body
+			return nil
+		}
+		// A single response can also contain all the share links.
+		text, remarks, status := splitBody(body)
+		if links.Is(text) {
+			feed.Countries = []Country{{Body: text}}
+			feed.Remarks, feed.Status = remarks, status
+			return nil
+		}
+		if retried {
+			return errInvalidProfile
+		}
+	}
+	r.logf("No client profile (HTTP %d): reading the countries' links.", status)
+	return r.links(token, feed)
+}
+
+// CheckProfile returns "" for a service-rendered mihomo profile. It needs hypervpn metadata of
 // contract 1 and the selector it names (proxy) as a select group.
 func CheckProfile(body []byte) string {
 	type group struct {
@@ -331,24 +418,6 @@ func CheckProfile(body []byte) string {
 		return "no " + selector + " selector"
 	}
 	return ""
-}
-
-func (r *run) country(token string, c Location) ([]byte, error) {
-	priv, pub, err := crypt.Keygen(rand.Reader)
-	if err != nil {
-		return nil, err
-	}
-	res, err := r.read(func(way string) account.Result {
-		return r.Client.Request(r.ctx, "GET", account.SubscribePath, account.Options{NoAuth: true, Raw: true, Proxy: way,
-			Timeout: 30 * time.Second, Query: map[string]string{"token": token, "country": c.Code, "client_public_key": crypt.EncodeB64URL(pub)}})
-	})
-	if err != nil {
-		return nil, err
-	}
-	if !res.OK {
-		return nil, fmt.Errorf("HTTP %d", res.Status)
-	}
-	return decryptBody(res.Body, priv)
 }
 
 // splitBody decodes a base64 body and takes out its REMARKS= / STATUS= lines; the rest are
@@ -502,7 +571,7 @@ func firstNonEmpty(v ...string) string {
 // previous rules stay); a failed list has no content (its previous copy stays).
 func (r *run) catalog() (*Catalog, error) {
 	res, err := r.read(func(way string) account.Result {
-		return r.Client.Request(r.ctx, "GET", account.SubscribePath+"/rules", account.Options{Proxy: way, Timeout: 20 * time.Second})
+		return r.Client.Request(r.ctx, "GET", r.path+"/rules", account.Options{Proxy: way, Timeout: 20 * time.Second})
 	})
 	if err != nil {
 		return nil, err

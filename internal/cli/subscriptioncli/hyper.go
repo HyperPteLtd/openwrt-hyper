@@ -103,8 +103,8 @@ func hyperRun(ctx context.Context, store *sub.Store, method string, in input, f 
 		if !emailAddress.MatchString(email) {
 			return map[string]any{"result": false, "error": "illegal email"}, nil, nil, true
 		}
-		r := acct.Request(ctx, "POST", "/v1/common/send_code", account.Options{NoAuth: true,
-			Body: map[string]any{"email": email, "type": account.EmailCodeTypeAuth}})
+		language, _ := in.APIQuery["language"].(string)
+		r := acct.SendCode(ctx, email, in.Invite, language)
 		return resultOf(r), nil, nil, true
 	case "login":
 		email := strings.TrimSpace(in.Email)
@@ -208,5 +208,26 @@ func hyperAPI(ctx context.Context, acct *account.Client, in input) any {
 	if method != "GET" && len(in.Body) > 0 && string(in.Body) != "null" {
 		o.Body = in.Body
 	}
-	return acct.Request(ctx, method, in.Path, o)
+	r := acct.Request(ctx, method, in.Path, o)
+	if in.Path == "/v1/public/user/subscribe" {
+		// The device response contains the delivery token and short link.
+		// Only pass the membership fields needed by the account pages to LuCI.
+		var data struct {
+			List []struct {
+				Status     *int            `json:"status,omitempty"`
+				ExpireTime json.RawMessage `json:"expire_time"`
+				Subscribe  struct {
+					Name json.RawMessage `json:"name"`
+				} `json:"subscribe"`
+			} `json:"list"`
+		}
+		if !r.OK {
+			r.Data = nil
+		} else if json.Unmarshal(r.Data, &data) != nil || data.List == nil {
+			return account.Result{Status: r.Status, Error: "subscribe_list_failed"}
+		} else {
+			r.Data, _ = json.Marshal(data)
+		}
+	}
+	return r
 }

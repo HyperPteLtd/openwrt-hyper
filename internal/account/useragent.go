@@ -15,7 +15,7 @@ import (
 )
 
 // The headers the router sends HyperVPN's servers, in the style of the desktop clients
-// (hyper-desktop user_agent.py, device_info.py and the API transport):
+// (hyper-core net/headers.rs and the API transport):
 //
 //	User-Agent: HyperVPN/<plugin> (OpenWrt; <OpenWrt release>; <architecture>) mihomo/<core>
 //	Accept-Language: zh-CN or en-US
@@ -28,7 +28,7 @@ import (
 //
 // The subscription delivery (SubscribePath) renders the profile the User-Agent selects: for this
 // one (HyperVPN/ and mihomo/, no libbox/), the clients' mihomo profile, which the router reads as
-// the desktop client does (Options.ClientAgent); for legacyAgent, the per-country share links it
+// the desktop client does; for legacyAgent, the per-country share links it
 // falls back to when a deployment has no such profile.
 
 // appVersion is the plugin's, set when it is built (packaging/openwrt/build-runtime.sh).

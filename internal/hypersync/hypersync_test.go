@@ -278,3 +278,45 @@ func TestDownloadCutOff(t *testing.T) {
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestNoFallbackOnDeniedDelivery(t *testing.T) {
+	for _, tc := range []struct {
+		path          string
+		status, tries int
+		want          error
+	}{
+		{"//external.test", 200, 0, errInvalidPath},
+		{"/../bad", 200, 0, errInvalidPath},
+		{"/feed?q=1", 200, 0, errInvalidPath},
+		{"/feed", 401, 1, errDeliveryDenied},
+		{"/feed", 403, 2, errDeliveryDenied},
+		{"/feed", 200, 1, errInvalidProfile},
+		{"/feed", 40004, 0, ErrLoginRequired},
+	} {
+		var hits atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/v1/public/user/subscribe":
+				if tc.status == 40004 {
+					fmt.Fprint(w, `{"code":40004}`)
+					return
+				}
+				fmt.Fprint(w, `{"code":200,"data":{"list":[{"id":1,"token":"tok","expire_time":0}]}}`)
+			case "/v1/common/site/config":
+				fmt.Fprintf(w, `{"code":200,"data":{"subscribe":{"subscribe_path":%q}}}`, tc.path)
+			case "/feed":
+				hits.Add(1)
+				w.WriteHeader(tc.status)
+				fmt.Fprint(w, `{"spk":"broken"}`)
+			default:
+				t.Errorf("unexpected fallback %s", r.URL.Path)
+				w.WriteHeader(404)
+			}
+		}))
+		_, err := newReader(t, &fakeAPI{Server: srv}).Read(t.Context())
+		srv.Close()
+		if !errors.Is(err, tc.want) || int(hits.Load()) != tc.tries {
+			t.Errorf("path=%s status=%d tries=%d err=%v", tc.path, tc.status, hits.Load(), err)
+		}
+	}
+}

@@ -6,7 +6,7 @@
 // tabs, and the notice that the membership ended. The session stays on the router; the page never
 // sees it.
 import { h, fill, icon, glyph, logo, segment, diagnosticMessage } from '../dom.js';
-import { t, lang } from '../i18n.js';
+import { t, lang, locale } from '../i18n.js';
 import { avatar as face } from '../avatar.js';
 import {
 	write, get, api, apiError, activeMembership, localizedText, daysLeft, formatTime, maskEmail, siteURL, siteCurrency, input, field,
@@ -91,14 +91,14 @@ export function membershipLine(m) {
 	if (!m) return '';
 	const name = localizedText(m.subscribe?.name, t('会员'));
 	const left = daysLeft(m.expire_time);
-	if (left == null) return t('{plan} · 长期有效', { plan: name });
-	return left > 0 && m.status === 1 ? t('{plan} · 剩余 {n} 天', { plan: name, n: left }) : t('{plan} · 已到期', { plan: name });
+	if (membershipEnded(m)) return t('{plan} · 已到期', { plan: name });
+	return left == null ? t('{plan} · 长期有效', { plan: name }) : t('{plan} · 剩余 {n} 天', { plan: name, n: left });
 }
 // Whether the account's membership ended: its status, or its end has passed.
 export function membershipEnded(m) {
 	if (!m) return false;
 	const left = daysLeft(m.expire_time);
-	return m.status !== 1 || left === 0;
+	return (m.status != null && m.status !== 1) || left === 0;
 }
 
 // --- The sidebar's foot ------------------------------------------------------------------------
@@ -147,6 +147,7 @@ export function signOut(ui) {
 	return ui.confirm(t('退出登录'), t('在这台路由器上退出 Hyper 账户？代理会停止，局域网恢复直连。'), t('退出登录'), async () => {
 		await write(ui, 'logout');
 		if (ui.status.intent?.enabled) await ui.write((saved) => ui.run('stop', { revision: saved.revision })).catch(() => null);
+		ui.memory.signIn = null;
 		ui.account.signIn({ signed_in: false });
 		await ui.refresh();
 	});
@@ -157,13 +158,18 @@ export function signOut(ui) {
 // 登录 Hyper VPN: the email and an optional invite code, then the code the email brings. Without
 // an account the service registers one.
 export function signInDialog(ui) {
-	const memory = (ui.memory.signIn ||= { email: '', invite: '', step: 'email', cooldownUntil: 0 });
+	const current = ui.account.signedIn && ui.account.email;
+	const memory = (ui.memory.signIn ||= { email: current || '', invite: '', step: 'email', cooldownUntil: 0 });
 	const body = h('div', { class: 'hv-signin' });
 	const d = ui.dialog(t('登录 Hyper VPN'), body, { description: t('使用邮箱登录或注册'), size: 'hero' });
 	d.prepend(h('div', { class: 'hv-hero-photo', 'aria-hidden': 'true' }, h('img', { src: image('welcome.jpg'), alt: '' })));
 	const line = ui.feedback(body, 'login');
 	const email = input(ui, { type: 'email', required: true, autocomplete: 'email', placeholder: t('输入邮箱地址'), value: memory.email });
-	const invite = input(ui, { type: 'text', autocomplete: 'off', placeholder: t('输入邀请码'), value: memory.invite, maxlength: 64 });
+	if (current) {
+		email.value = current;
+		email.readOnly = true;
+	}
+	const invite = input(ui, { type: 'text', autocomplete: 'off', placeholder: t('输入邀请码'), value: memory.invite, maxlength: 32 });
 	const code = input(ui, { type: 'text', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: t('邮件里的验证码'), pattern: '[0-9]{4,8}', maxlength: 8 });
 	const fail = (text) => {
 		const e = new Error(text);
@@ -174,7 +180,7 @@ export function signInDialog(ui) {
 		if (!emailPattern.test(address)) fail(t('请输入正确的邮箱地址'));
 		memory.email = address;
 		memory.invite = invite.value.trim();
-		const r = await write(ui, 'send_code', { email: address });
+		const r = await write(ui, 'send_code', { email: address, invite: memory.invite, api_query: { language: locale } });
 		if (!r?.result) fail(apiError(r, t('验证码发送失败')));
 		memory.step = 'code';
 		memory.cooldownUntil = Date.now() + 60000;
@@ -207,7 +213,7 @@ export function signInDialog(ui) {
 	});
 	function draw() {
 		if (memory.step === 'email') {
-			fill(form, field(ui, t('邮箱'), email), field(ui, t('邀请码（选填）'), invite), submit(t('下一步'), sendCode));
+			fill(form, field(ui, t('邮箱'), email), !current && field(ui, t('邀请码（按注册要求填写）'), invite), submit(t('下一步'), sendCode));
 			return;
 		}
 		const resend = ui.button(t('重新发送验证码'), sendCode, 'ow-link');
@@ -226,7 +232,7 @@ export function signInDialog(ui) {
 			h('p', { class: 'hv-signin-sent' }, t('验证码已发送到 {email}', { email: memory.email })),
 			field(ui, t('验证码'), code),
 			submit(t('登录'), signInNow),
-			h('div', { class: 'hv-signin-links' }, change, resend),
+			h('div', { class: 'hv-signin-links' }, !current && change, resend),
 		);
 		tick();
 		code.focus();
@@ -325,7 +331,7 @@ const tabs = [
 ];
 export function settingsDialog(ui, initial = 'profile') {
 	const body = h('div', { class: 'hv-settings' });
-	const d = ui.dialog(t('设置'), body, { size: 'settings' });
+	const d = ui.dialog(t('设置'), body, { size: 'account-settings' });
 	const bar = h('div', { class: 'hv-tabs', role: 'tablist', 'aria-label': t('设置') });
 	const panel = h('div', { class: 'hv-tab-panel', role: 'tabpanel' });
 	let shown = '';
@@ -335,7 +341,9 @@ export function settingsDialog(ui, initial = 'profile') {
 			const on = b.dataset.tab === id;
 			b.setAttribute('aria-selected', String(on));
 			b.tabIndex = on ? 0 : -1;
+			if (on) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
 		}
+		panel.scrollTop = 0;
 		fill(panel, h('div', { class: 'ow-page-loading' }, h('span', { class: 'ow-spinner', 'aria-hidden': 'true' })));
 		const draw = { profile: profileTab, prefs: prefsTab, devices: devicesTab, help: helpTab, about: aboutTab }[id];
 		Promise.resolve(draw(ui, d)).then((content) => {
@@ -540,14 +548,17 @@ async function devicesTab(ui, d) {
 			return h('div', { class: 'hv-device-row', role: 'row' },
 				h('span', { role: 'cell' }, here ? t('本路由器') : deviceName(x)),
 				h('span', { role: 'cell', class: here || x.online ? 'hv-online' : null }, here ? t('当前在线') : x.online ? t('在线') : formatTime(x.updated_at || x.last_login_at)),
-				h('span', { role: 'cell' }, x.ip || x.location || '—'),
+				h('span', { role: 'cell' }, formatTime(x.last_login_at)),
 				h('span', { role: 'cell' }, remove));
 		}));
 	}
 	await load();
 	return box;
 }
-const deviceName = (x) => (x.platform && x.name ? t('{name}（{platform}）', { name: x.name, platform: x.platform }) : x.name || x.model || x.platform || t('设备'));
+function deviceName(x) {
+	const name = x.device_name || x.name || x.device_model || x.model;
+	return x.platform && name && x.platform !== name ? t('{name}（{platform}）', { name, platform: x.platform }) : name || x.platform || t('设备');
+}
 
 // 帮助与支持: the questions people ask most, and the way to support and to a diagnosis.
 const faq = [

@@ -134,6 +134,20 @@ func (s *Store) ConfigureHyper(disabled []string) error {
 // HyperGroupID is the Hyper selector's route, as custom rules and devices name it.
 func HyperGroupID() string { return ref("group", []string{HyperSource, HyperGroup}) }
 
+// StaleHyperChoice reports a saved line that disappeared from a nonempty Hyper feed.
+// The built-in selectors can use their default again. Explicit policy references and
+// nodes still present but unsupported by the installed core must be checked as usual.
+func (p Profile) StaleHyperChoice(group, member string) bool {
+	if p.Source != HyperSource || p.Format != HyperSource || len(p.Nodes) == 0 || !strings.HasPrefix(member, "node:") {
+		return false
+	}
+	if group != GlobalSelector && group != LocalSelector && group != HyperGroupID() {
+		return false
+	}
+	_, found := p.node(member)
+	return !found
+}
+
 // HyperDisabled is the hyper source's disabled lists; none without the source.
 func (s *Store) HyperDisabled() []string {
 	r, err := s.read(HyperSource)

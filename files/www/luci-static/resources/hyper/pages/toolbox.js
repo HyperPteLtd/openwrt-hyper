@@ -52,7 +52,7 @@ function kindOf(v) {
 function describe(v) {
 	try {
 		if (kindOf(v) === 'plain') return [v, t('普通 DNS · 端口 53')];
-		const u = new URL(v.replace(/^(tls|quic):/, 'https:'));
+		const u = new URL(v);
 		const port = u.port || { doh: '443', dot: '853', doq: '853' }[kindOf(v)];
 		return [kindOf(v) === 'doh' ? u.host + u.pathname : u.hostname, t('{kind} · 端口 {port}', { kind: kinds.find(([k]) => k === kindOf(v))[1], port })];
 	} catch (_) {
@@ -65,20 +65,30 @@ async function dnsPanel(ui) {
 		await ui.run('save_network', { args: change });
 		Object.assign(prefs, change);
 	};
-	const toggleRow = (label, note, on, change) => {
+	const switches = {};
+	function drawSwitches() {
+		switches.dns.setAttribute('aria-checked', String(prefs.dns_only === true || prefs.dns !== false));
+		switches.dns_only.setAttribute('aria-checked', String(prefs.dns_only === true));
+	}
+	const toggleRow = (key, label, note) => {
 		const sw = h('span', { class: 'ow-switch', role: 'presentation', 'aria-hidden': 'true' });
 		const b = ui.button('', async () => {
-			const next = b.getAttribute('aria-checked') !== 'true';
-			b.setAttribute('aria-checked', String(next));
+			const on = b.getAttribute('aria-checked') !== 'true';
+			// DNS-only forces DNS on in the firewall. Persist both values atomically.
+			const change = { [key]: on };
+			if (key === 'dns_only' && on) change.dns = true;
+			if (key === 'dns' && !on) change.dns_only = false;
+			for (const el of Object.values(switches)) el.disabled = true;
 			try {
-				await change(next);
-			} catch (e) {
-				b.setAttribute('aria-checked', String(!next));
-				throw e;
+				await save(change);
+				drawSwitches();
+				if (key === 'dns') ui.toast(on ? t('DNS 保护已开启') : t('DNS 保护已关闭'), ui.status.phase === 'running' ? t('代理会重新接管一次，全屋断网约几秒') : '');
+			} finally {
+				for (const el of Object.values(switches)) el.disabled = false;
 			}
 		}, 'hv-row-button');
+		switches[key] = b;
 		b.setAttribute('role', 'switch');
-		b.setAttribute('aria-checked', String(!!on));
 		b.append(h('span', { class: 'hv-row-text' }, h('strong', {}, label), h('small', {}, note)), sw);
 		const row = h('div', { class: 'hv-pref-row' }, b);
 		row.append(ui.feedback(row));
@@ -113,23 +123,35 @@ async function dnsPanel(ui) {
 		let kind = 'doh';
 		const host = input(ui, { type: 'text', required: true, placeholder: 'https://1.1.1.1/dns-query', autocomplete: 'off', spellcheck: 'false' });
 		const port = input(ui, { type: 'number', min: 1, max: 65535, placeholder: '443' });
+		const hostField = field(ui, t('服务器 URL'), host);
 		const portField = field(ui, t('端口'), port);
 		const kindControl = segment(ui, t('类型'), kinds, kind, (k) => {
 			kind = k;
+			hostField.firstElementChild.textContent = k === 'doh' ? t('服务器 URL') : t('服务器');
 			host.placeholder = { doh: 'https://1.1.1.1/dns-query', dot: 'dns.google', doq: 'dns.adguard-dns.com', plain: '223.5.5.5' }[k];
 			port.placeholder = { doh: '443', dot: '853', doq: '853', plain: '53' }[k];
 			portField.hidden = k === 'plain' || k === 'doh';
 		}, { full: true });
 		portField.hidden = true;
-		const body = h('form', { class: 'ow-stack' }, field(ui, t('类型'), kindControl), field(ui, kind === 'doh' ? t('服务器 URL') : t('服务器'), host), portField);
+		const body = h('form', { class: 'ow-stack' }, field(ui, t('类型'), kindControl), hostField, portField);
 		const d = ui.dialog(t('添加{list}服务器', { list: title }), body, { description: t('加密查询经代理发出，保护你的 DNS 不被窥探。') });
 		body.append(ui.foot(ui.button(t('取消'), () => d.close()), ui.button(t('添加服务器'), async () => {
 			let v = host.value.trim();
 			if (!v) throw new Error(t('请输入服务器地址'));
 			const p = port.value.trim();
+			if (!portField.hidden && !port.reportValidity()) return;
 			if (kind === 'doh' && !/^https:\/\//.test(v)) v = 'https://' + v.replace(/^\/+/, '') + (v.includes('/') ? '' : '/dns-query');
-			if (kind === 'dot') v = 'tls://' + v.replace(/^tls:\/\//, '') + (p ? ':' + p : '');
-			if (kind === 'doq') v = 'quic://' + v.replace(/^quic:\/\//, '') + (p ? ':' + p : '');
+			if (kind === 'dot' || kind === 'doq') {
+				const scheme = kind === 'dot' ? 'tls:' : 'quic:';
+				if (!v.startsWith(scheme + '//')) v = scheme + '//' + v;
+				try {
+					const url = new URL(v);
+					if (!url.hostname || url.username || url.password || url.pathname || url.search || url.hash || url.port === '0') throw new Error();
+					v = scheme + '//' + url.hostname + (p || url.port ? ':' + (p || url.port) : '');
+				} catch (_) {
+					throw new Error(t('DNS 上游无效'));
+				}
+			}
 			const items = prefs[key] || [];
 			if (items.includes(v)) throw new Error(t('这个服务器已经在列表里'));
 			await save({ [key]: [...items, v] });
@@ -140,17 +162,13 @@ async function dnsPanel(ui) {
 		body.addEventListener('submit', (e) => e.preventDefault());
 	}
 	drawLists();
+	const controls = h('div', { class: 'hv-dns-switches' },
+		toggleRow('dns', t('DNS 保护'), t('接管局域网的 DNS 查询，防止域名泄露')),
+		toggleRow('dns_only', t('仅 DNS 保护'), t('只接管 DNS，不代理任何流量')));
+	drawSwitches();
 	return h('div', { class: 'hv-dns' },
 		h('div', { class: 'hv-tool-head' }, h('h2', {}, t('DNS 服务器')), h('p', {}, t('路由器为局域网解析域名：国外网站经代理加密查询，国内网站直连查询。'))),
-		h('div', { class: 'hv-dns-columns' },
-			h('div', { class: 'hv-dns-switches' },
-				toggleRow(t('DNS 保护'), t('接管局域网的 DNS 查询，防止域名泄露'), prefs.dns !== false, async (on) => {
-					// DNS protection is part of the takeover: it applies at the next start.
-					await save({ dns: on });
-					ui.toast(on ? t('DNS 保护已开启') : t('DNS 保护已关闭'), ui.status.phase === 'running' ? t('代理会重新接管一次，全屋断网约几秒') : '');
-				}),
-				toggleRow(t('仅 DNS 保护'), t('只接管 DNS，不代理任何流量'), prefs.dns_only === true, (on) => save({ dns_only: on }))),
-			lists));
+		h('div', { class: 'hv-dns-columns' }, controls, lists));
 }
 
 // --- 网络诊断 ------------------------------------------------------------------------------------

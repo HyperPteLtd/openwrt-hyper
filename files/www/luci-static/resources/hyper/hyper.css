@@ -736,6 +736,9 @@
 	max-width: var(--hv-page-max);
 	margin-inline: auto;
 }
+.ow.hv .hv-lines .hv-page-head {
+	flex-wrap: wrap;
+}
 .ow.hv .hv-lines-bar {
 	display: flex;
 	align-items: center;
@@ -1390,6 +1393,9 @@
 	color: var(--hv-text);
 }
 .ow.hv .hv-tool-panel {
+	/* Tools respond to the space left after both navigation columns. */
+	container-type: inline-size;
+	--ow-base: var(--hv-fill);
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
@@ -1416,9 +1422,14 @@
 	color: var(--hv-secondary);
 	font-size: 14px;
 }
+.ow.hv .hv-dns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 20px;
+}
 .ow.hv .hv-dns-columns {
 	display: grid;
-	grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+	grid-template-columns: minmax(240px, 32%) minmax(0, 1fr);
 	gap: 24px;
 }
 .ow.hv .hv-dns-switches {
@@ -1476,6 +1487,7 @@
 	font-size: 14px;
 }
 .ow.hv .hv-diag-art {
+	flex: none;
 	display: grid;
 	place-items: center;
 	width: 64px;
@@ -1504,6 +1516,7 @@
 	font-size: 15px;
 }
 .ow.hv .hv-diag-actions {
+	flex-wrap: wrap;
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -1613,31 +1626,41 @@
 	line-height: 28px;
 	font-weight: 500;
 }
-.ow.hv dialog.ow-modal.ow-settings {
+.ow.hv dialog.ow-modal.ow-account-settings {
 	width: min(1000px, calc(100vw - 32px));
-	height: min(724px, calc(100dvh - 64px));
+	height: min(560px, calc(100dvh - 64px));
 	max-height: calc(100dvh - 64px);
 }
-.ow.hv .ow-modal.ow-settings .ow-modal-head {
+.ow.hv .ow-modal.ow-account-settings .ow-modal-head {
 	padding: 24px 24px 0;
 }
-.ow.hv .ow-modal.ow-settings .ow-modal-body {
+.ow.hv .ow-modal.ow-account-settings .ow-modal-body {
 	flex: 1;
+	overflow: hidden;
 	padding: 0 24px 24px;
 }
 .ow.hv .hv-settings {
+	container-type: inline-size;
+	flex: 1;
 	display: flex;
 	flex-direction: column;
 	gap: 28px;
 	min-height: 0;
 }
+.ow.hv .hv-tab-panel {
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
 .ow.hv .hv-tabs {
+	flex: none;
 	display: flex;
 	gap: 40px;
 	border-bottom: 1px solid var(--hv-hair);
 	overflow-x: auto;
 }
 .ow.hv .hv-tabs > button {
+	flex: none;
 	height: 44px;
 	padding: 0;
 	border-radius: 0;
@@ -2019,22 +2042,12 @@
 	.ow.hv .hv-connect-grid,
 	.ow.hv .hv-lines-grid,
 	.ow.hv .hv-messages-grid,
-	.ow.hv .hv-toolbox-grid,
 	.ow.hv .hv-help-columns,
-	.ow.hv .hv-dns-columns,
 	.ow.hv .hv-pref-columns {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.ow.hv .hv-pref-col + .hv-pref-col::before {
 		display: none;
-	}
-	.ow.hv .hv-dns-switches {
-		padding-right: 0;
-		border-right: 0;
-	}
-	.ow.hv .hv-tools {
-		position: static;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 	}
 	.ow.hv dialog.ow-modal.ow-hero[open] {
 		grid-template-columns: minmax(0, 1fr);
@@ -2100,7 +2113,80 @@
 	}
 	.ow.hv .hv-tools {
 		position: static;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.ow.hv a.hv-tool {
+		padding: 10px;
+		gap: 6px;
+	}
+	.ow.hv a.hv-tool > .ow-icon:last-child {
+		display: none;
+	}
+}
+@container (max-width: 900px) {
+	.ow.hv a.hv-tool {
+		justify-content: center;
+		border-radius: 12px;
+	}
+	.ow.hv a.hv-tool .hv-row-text > strong {
+		font-size: 14px;
+		text-align: center;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.ow.hv a.hv-tool small {
+		display: none;
+	}
+}
+@container (max-width: 660px) {
+	.ow.hv .hv-dns-columns {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+	.ow.hv .hv-dns-switches {
+		padding-right: 0;
+		border-right: 0;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--hv-hair);
+	}
+}
+@container (max-width: 650px) {
+	.ow.hv dialog.ow-modal.ow-account-settings {
+		width: 100vw;
+		height: 90dvh;
+		max-height: 90dvh;
+		border-radius: 20px 20px 0 0;
+	}
+	.ow.hv .ow-modal.ow-account-settings .ow-modal-head {
+		padding: 12px 16px 0;
+	}
+	.ow.hv .ow-modal.ow-account-settings .ow-modal-body {
+		padding: 0 16px max(16px, env(safe-area-inset-bottom));
+	}
+	.ow.hv .hv-settings {
+		gap: 16px;
+	}
+	.ow.hv .hv-tabs {
+		gap: 20px;
+	}
+	.ow.hv .hv-tabs > button {
+		font-size: 15px;
+	}
+	.ow.hv .hv-tab-head > h3 {
+		font-size: 22px;
+		line-height: 30px;
+	}
+	.ow.hv .hv-toolbox-grid {
+		gap: 16px;
+	}
+	.ow.hv a.hv-tool {
+		flex-direction: column;
+		padding: 8px 2px;
+		gap: 2px;
+	}
+	.ow.hv .hv-tool-panel {
+		padding: 16px;
+		min-height: 0;
 	}
 }
 /* On a phone the lines come first: the list marks the line in use, so the card of it goes, and a
@@ -2138,11 +2224,12 @@
 	min-width: 0;
 }
 
-/* The router's tables keep their columns inside the toolbox's narrower panel: they scroll sideways. */
+/* The records page switches to cards at 1000px. Only the wider table needs scrolling. */
 .ow.hv .hv-tool-panel .ow-records-scroll {
 	overflow-x: auto;
 }
-.ow.hv .hv-tool-panel :is([data-tool='connections'], [data-tool='logs']) .ow-records-scroll > *,
-.ow.hv .hv-tool-panel[data-tool='connections'] .ow-records-scroll > * {
-	min-width: 1200px;
+@container (min-width: 1001px) {
+	.ow.hv .hv-tool-panel[data-tool='connections'] .ow-records-scroll > table {
+		min-width: 1200px;
+	}
 }

@@ -30,8 +30,8 @@ func newAPI(t *testing.T) *api {
 			w.WriteHeader(502)
 			return
 		}
-		if r.Header.Get("Login-Type") != "device" && r.URL.Path != "/v1/common/site/config" {
-			t.Errorf("missing device header on %s", r.URL.Path)
+		if (r.Header.Get("Login-Type") == "device") != (r.URL.Path == "/v1/auth/login") {
+			t.Errorf("incorrect login header on %s", r.URL.Path)
 		}
 		switch r.URL.Path {
 		case "/v1/common/site/config":
@@ -41,7 +41,7 @@ func newAPI(t *testing.T) *api {
 			a.logins.Add(1)
 			var body map[string]any
 			json.NewDecoder(r.Body).Decode(&body)
-			if body["identifier"] != "dev-1" || body["password"] != "123456" || body["code"] != "123456" {
+			if body["identifier"] != "dev-1" || body["password"] != nil || body["code"] != "123456" {
 				w.Write([]byte(`{"code":401,"msg":"bad","data":null}`))
 				return
 			}
@@ -52,7 +52,7 @@ func newAPI(t *testing.T) *api {
 				w.WriteHeader(401)
 				return
 			}
-			w.Write([]byte(`{"code":200,"msg":"","data":{"list":[{"id":1,"token":"","status":1},{"id":2,"token":"old","status":0},{"id":3,"token":"tok","status":1,"expire_time":99}]}}`))
+			w.Write([]byte(`{"code":200,"msg":"","data":{"list":[{"id":1,"token":"","status":1},{"id":2,"token":"old","status":0},{"id":3,"token":"tok","status":1,"expire_time":0}]}}`))
 		case "/v2/subscribe/locations":
 			w.Write([]byte(`{"locations":{"JP":{"sort":1}}}`))
 		default:
@@ -90,7 +90,7 @@ func TestLoginAndToken(t *testing.T) {
 		t.Fatal(fi.Mode())
 	}
 	r, tok := c.RefreshSubscriptionToken(ctx, "")
-	if !r.OK || tok != "tok" || c.Sessions.Load().SubToken != "tok" || string(c.Sessions.Load().ExpireTime) != "99" {
+	if !r.OK || tok != "tok" || c.Sessions.Load().SubToken != "tok" || string(c.Sessions.Load().ExpireTime) != "0" {
 		t.Fatalf("%+v %q", r, tok)
 	}
 	// The same token again leaves the file (flash) unwritten.

@@ -11,6 +11,20 @@ import { alpha3 } from '../places.js';
 // The account's subscription on the router: the one source the plugin routes by.
 export const HYPER = 'hyper';
 
+// The first sync runs in the background after login. Follow it even if
+// the source already existed when this page opened.
+export function watchFirstSync(ui) {
+	const state = (sources) => {
+		const s = sources.find((s) => s.source === HYPER);
+		return JSON.stringify([s?.ready, s?.revoked, s?.login_required, s?.last_failure]);
+	};
+	const before = state(ui.sources);
+	ui.poll(async () => {
+		const list = await read(ui, 'list');
+		if (Array.isArray(list) && state(list) !== before && !ui.signal.aborted) await ui.refresh();
+	}, 3000);
+}
+
 export const ids = () =>
 	Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const actions = (u, ...children) => u.h('div', { class: 'ow-actions' }, ...children);
@@ -76,6 +90,10 @@ const accountErrors = {
 	api_unavailable: t('暂时无法连接 Hyper 服务，请检查网络后重试'),
 	timeout: t('请求超时，请稍后重试'),
 	invalid_json: t('Hyper 服务返回的内容无法读取，请稍后重试'),
+	invite_required: t('注册新账户需要邀请码'),
+	invalid_invite: t('邀请码无效'),
+	verification_failed: t('设备验证未完成，请重试'),
+	send_code_failed: t('验证码发送失败'),
 	login_failed: t('登录失败，请检查验证码'),
 	register_failed: t('注册失败'),
 	session_write_failed: t('无法保存登录状态，请检查路由器存储空间'),
@@ -222,7 +240,7 @@ export function localizedText(value, fallback = '') {
 export function toDate(ts) {
 	const n = Number(ts);
 	if (!n || n <= 0 || !Number.isFinite(n)) return null;
-	return new Date(n > 1e12 ? n : n * 1000);
+	return new Date(n > 1e10 ? n : n * 1000);
 }
 const p2 = (x) => String(x).padStart(2, '0');
 export function formatDate(ts) {
@@ -238,7 +256,7 @@ export function expiry(value) {
 	const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
 	if (value === null || n === 0 || n === -62135596800000 || n === -62135596800) return { unlimited: true };
 	if (!Number.isFinite(n) || n < 0) return { unknown: true };
-	return { at: n > 1e12 ? n : n * 1000 };
+	return { at: n > 1e10 ? n : n * 1000 };
 }
 // Whole days left of a membership, 0 once it ended; null when it does not end or is unknown.
 export function daysLeft(value, now = Date.now()) {
@@ -270,7 +288,7 @@ export function membershipCounters(s) {
 // The account's membership: the active subscription first, then the newest.
 export function activeMembership(list) {
 	const items = Array.isArray(list) ? list : [];
-	return items.find((s) => s.status === 1) || items[0] || null;
+	return items.find((s) => (s.status == null || s.status === 1) && daysLeft(s.expire_time) !== 0) || items[0] || null;
 }
 
 export const DEFAULT_CURRENCY = { unit: 'CNY', symbol: '¥' };

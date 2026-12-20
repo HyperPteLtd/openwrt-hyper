@@ -122,8 +122,8 @@ type Policy struct {
 	AllowLocalFallback   bool
 	Confirm              string
 	ActiveIDs            []string
-	// Choices are the saved selections, group to member. One in a group the update removes
-	// resets; one in a group that stays keeps its member.
+	// Choices are saved selections, separate from explicit routing references in ActiveIDs.
+	// Removed groups and obsolete Hyper line selections reset after the update commits.
 	Choices map[string]string
 }
 type Candidate struct {
@@ -164,6 +164,8 @@ func (p Profile) hashed() Profile {
 
 const Direct = "@direct"
 const Reject = "@reject"
+const GlobalSelector = "@global"
+const LocalSelector = "@default"
 
 func digest(v any) string {
 	b, _ := json.Marshal(v)
@@ -326,6 +328,9 @@ func Assess(p Profile, previous *Profile, policy Policy) Candidate {
 	}
 	refs := slices.Clone(policy.ActiveIDs)
 	for group, member := range policy.Choices {
+		if p.StaleHyperChoice(group, member) {
+			continue
+		}
 		if (!strings.HasPrefix(group, "group:") || active[group]) && (strings.HasPrefix(member, "node:") || strings.HasPrefix(member, "group:")) {
 			refs = append(refs, member)
 		}

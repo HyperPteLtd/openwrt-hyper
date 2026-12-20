@@ -3,6 +3,7 @@ package router
 import (
 	"context"
 	"errors"
+	"maps"
 	"strings"
 	"time"
 
@@ -207,33 +208,30 @@ func (m *Manager) acknowledgeChoices(source string) {
 	m.state.Applied = i.Revision
 }
 
-// PruneChoices forgets the selections of a source's groups its committed profile no longer has:
-// a group that comes back starts from its default, not from a member that may be gone too.
+// PruneChoices forgets removed groups and obsolete Hyper line selections only once
+// the new profile has committed. Recheck each selection under the write lock.
 func (m *Manager) PruneChoices(source string, p subscription.Profile) {
 	groups := map[string]bool{}
 	for _, g := range p.Groups {
 		groups[g.ID] = true
 	}
-	stale := func(choices map[string]string) bool {
-		for group := range choices {
-			if strings.HasPrefix(group, "group:") && !groups[group] {
-				return true
-			}
-		}
-		return false
+	stale := func(group, member string) bool {
+		return strings.HasPrefix(group, "group:") && !groups[group] || p.StaleHyperChoice(group, member)
 	}
 	m.mu.Lock()
-	found := stale(m.state.Intent.Choices[source])
+	found := false
+	for group, member := range m.state.Intent.Choices[source] {
+		if stale(group, member) {
+			found = true
+			break
+		}
+	}
 	m.mu.Unlock()
 	if !found {
 		return
 	}
 	_, _ = m.Change(nil, func(i *Intent) error {
-		for group := range i.Choices[source] {
-			if strings.HasPrefix(group, "group:") && !groups[group] {
-				delete(i.Choices[source], group)
-			}
-		}
+		maps.DeleteFunc(i.Choices[source], stale)
 		return nil
 	})
 }

@@ -56,7 +56,9 @@ CI 还以 root 在独立网络命名空间里运行 core.lock 固定的内核（
 
 procd 运行 `hyperd serve` 与 `hyperd guard`。rpcd 插件 `/usr/libexec/rpcd/hyper` 把调用交给 serve。设置在 `/etc/config/hyper` 的 `hyper.main`，设备标识在 `hyper.account.device_id`；路由意图（模式、设备与自定义规则）在 `/etc/hyper/private/intent.json`，登录会话在 `/etc/hyper/session`，订阅在 `/etc/hyper/sources`
 
-- 账户订阅由 `hyper-subscription` 读取：令牌、地区、按地区加密的节点和分流规则目录，转换为一个“Hyper”选择组。同步按间隔或每天定时（`update_hours`、`update_at`）
+- `hyper-subscription` 用设备会话从 `/v1/public/user/subscribe` 获取有效订阅令牌，通过 `/v1/common/site/config` 中的 `subscribe.subscribe_path` 确定同站下发路径，旧部署默认使用 `/api/subscribe`。下发返回 403 时重新读取令牌并更换临时密钥重试一次。
+- 路由器从加密配置或分享链接生成一个 Hyper 选择组，另用登录会话读取分流规则目录。同步按间隔或每天定时（`update_hours`、`update_at`）。首次同步失败时可在「全球线路」重试。缺少订阅令牌时可在该页重新登录。
+- 重新登录或协议更换后，若原来选中的节点已从 Hyper 订阅中消失，智能和全局模式分别回到各自的默认线路。同步成功后才清理失效的选择。自定义策略组、设备策略和规则显式引用的目标缺失时仍会阻止更新。
 - 网络接管由 `files/usr/libexec/hyper/network` 完成，TProxy 或 TUN 按防火墙自动选择；仅 DNS 保护（`dns_only`）只接管 DNS
 - `router_self` 决定路由器自身流量是否经过内核；关闭时 DNS 保护返回真实地址
 - 插件每天检查一次新版本（`auto_check`），`auto_update` 开启时自动安装。安装在独立会话中运行，输出写入 `/var/run/hyper/plugin-update.*`，服务重启不会中断包管理器
@@ -117,7 +119,9 @@ HYPER_PACKAGE_ARCH=aarch64_cortex-a53 sh packaging/openwrt/build.sh 24.10.8 x86_
 
 ## 发往 Hyper 服务器的请求头
 
-账户接口（`/v1/…`）和服务下发数据的下载，与桌面客户端（hyper-desktop 的 user_agent.py、device_info.py）同一风格：`User-Agent: HyperVPN/<插件版本> (OpenWrt; <OpenWrt 版本>; <架构>) mihomo/<内核版本>`，加上 `Accept-Language`、`X-Device-Platform: Linux`，以及百分号编码的 `X-Device-Name`（路由器主机名）和 `X-Device-Model`（板型）。插件版本由 build-runtime.sh 在构建时写入，内核版本读自内核状态文件，没有内核时为 0。服务器按 User-Agent 里的产品和内核标记选择配置模板：线路同步（`/api/subscribe`）也用这个 User-Agent，收到与桌面端相同的 mihomo 配置；只有在服务端没有这份配置、退回按国家下发的分享链接时，才用 `luci-app-hyper (OpenWrt)`（见 architecture.md 的「登录和节点同步」）。测试 [useragent_test.go](../internal/account/useragent_test.go) 用服务器现行的正则检查这个 User-Agent
+账户 API 请求使用 `HyperVPN/<插件版本> (OpenWrt; <OpenWrt 版本>; <架构>) mihomo/<内核版本>`，并带 `Accept-Language`、`X-Device-Platform: Linux`、百分号编码的 `X-Device-Name` 和 `X-Device-Model`。插件版本由 build-runtime.sh 写入，内核版本读自内核状态文件，尚未安装时为 0。`Login-Type: device` 用于登录和注册。下发时沿用产品和内核标识，省略设备头和登录 JWT。旧版按国家读取的分享链接使用 `luci-app-hyper (OpenWrt)`。
+
+[订阅回归测试](../internal/cli/subscriptioncli/hyper_test.go) 的 `TestNaiveDelivery` 覆盖令牌轮换、加密 mihomo 配置和 Base64 分享链接，检查 HTTPS 与 QUIC 两种 Naive 节点都出现在 LuCI 的选择组。完整配置直接保留代理字段。分享链接由内置的 `internal/links` 解析，参考 `openweir/subconv v1.2.5` 的 Naive 选项，没有新增运行时依赖。协议可用性以当前内核的实际探测结果为准。
 
 ## 与上游同步
 

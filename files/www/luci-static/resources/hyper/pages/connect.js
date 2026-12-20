@@ -8,7 +8,7 @@
 import { h, fill, glyph, icon, say, hush, attach, diagnosticMessage, probeMethod } from '../dom.js';
 import { installLatest, watchKernel } from './versions.js';
 import { router } from './proxy.js';
-import { HYPER, syncHyper, linePhoto } from './common.js';
+import { HYPER, syncHyper, watchFirstSync, linePhoto } from './common.js';
 import { membershipEnded } from './account.js';
 import { flagIcon, lineOf } from '../places.js';
 import { t } from '../i18n.js';
@@ -99,9 +99,9 @@ export async function connect(ui) {
 		if (phase === 'release_failed') return 'release_failed';
 		if (look === 'connecting') return 'connecting';
 		if (look === 'on') return phase === 'fail_open' || phase === 'protected' || phase === 'direct' ? phase : 'running';
-		if (!ui.account.signedIn) return 'signin';
+		if (!ui.account.signedIn || ui.sources.some((s) => s.source === HYPER && s.login_required)) return 'signin';
 		if (membership && membershipEnded(membership)) return 'expired';
-		if (!cat.primary) return 'empty';
+		if (!cat.nodes.length) return 'empty';
 		if (!kernel.selected) return preparing || kernel.bootstrap?.stage === 'running' ? 'preparing' : 'kernel';
 		return problem ? 'failed' : 'off';
 	}
@@ -216,7 +216,7 @@ export async function connect(ui) {
 		}
 		timer();
 		// 访问保护.
-		const dns = prefs.dns !== false;
+		const dns = prefs.dns_only || prefs.dns !== false;
 		const shield = running && dns ? t('已生效') : !dns ? t('未开启') : t('未连接');
 		protect.dataset.on = String(running && dns);
 		fill(protect, h('span', { class: 'hv-row-text' }, h('strong', {}, t('访问保护'))), h('span', { class: 'hv-row-value' }, shield, icon('right', 14, 2)));
@@ -316,11 +316,7 @@ export async function connect(ui) {
 	}
 	kernelUpdates.addEventListener('change', () => look === 'off' && !preparing && paint(), { signal: ui.signal });
 	// Signed in, the router syncs the account's lines by itself: the page follows once they arrive.
-	if (ui.account.signedIn && !cat.primary)
-		ui.poll(async () => {
-			const list = await ui.rpc('subscription_read', { action: 'list', args: {} });
-			if ((list.data || []).some((s) => s.ready && !s.revoked)) await ui.refresh();
-		}, 3000);
+	if (ui.account.signedIn && !cat.primary) watchFirstSync(ui);
 	paint();
 	ui.poll(timer, 1000);
 	ui.watch({

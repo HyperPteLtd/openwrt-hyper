@@ -1,5 +1,6 @@
 import { h, knownNames, pages, feedback, feedbackFor, say, hush, diagnosticMessage, nameMembers, glyph, appIcon, icon, emptyState } from './dom.js';
 import { lang, t, tc } from './i18n.js';
+import { HYPER } from './pages/common.js';
 import { connect } from './pages/connect.js';
 import { lines } from './pages/lines.js';
 import { plans } from './pages/plans.js';
@@ -645,6 +646,11 @@ export function mount(root, invoke) {
 		main.setAttribute('aria-busy', 'true');
 		// Another page shows a bar while it loads, over the old one, which takes no more presses.
 		const moving = drawn !== page;
+		if (moving && nav.scrollWidth > nav.clientWidth) {
+			const active = items.querySelector('[aria-current="page"]');
+			const item = active.getBoundingClientRect(), frame = nav.getBoundingClientRect();
+			if (item.left < frame.left || item.right > frame.right) nav.scrollLeft += (item.left + item.right - frame.left - frame.right) / 2;
+		}
 		if (moving && main.firstChild) main.inert = true;
 		const slow = setTimeout(() => {
 			if (controller.signal.aborted || !moving) return;
@@ -709,19 +715,19 @@ export function mount(root, invoke) {
 			let kernelState;
 			ui.kernelStatus = () => kernelState ||= rpc('kernel_read', { action: 'status' });
 			ui.catalog = async () => {
-				const source = status.intent.source;
+				const source = status.intent.source || (account.signedIn ? HYPER : '');
 				const selectedKernel = (await ui.kernelStatus()).selected || '';
 				const key = JSON.stringify([
 					selectedKernel, source,
-					sources.map((x) => [x.source, x.generation, x.epoch]),
+					sources.map((x) => [x.source, x.generation, x.epoch, x.ready, x.revoked]),
 					status.intent.policy?.groups,
 				]);
 				if (catalogKey !== key) {
 					catalogKey = key;
 					names = new Map();
-					const primary = sources.find((s) => s.source === source);
+					const primary = sources.find((s) => s.source === source && s.ready && !s.revoked);
 					catalogRequest = Promise.all(
-						primary?.ready ? [pages({ rpc }, source, 'nodes'), pages({ rpc }, source, 'groups')] : [[], []],
+						primary ? [pages({ rpc }, source, 'nodes'), pages({ rpc }, source, 'groups')] : [[], []],
 					)
 						.then(([nodes, groups]) => {
 							const local = (status.intent.policy?.groups || []).map((g) => ({

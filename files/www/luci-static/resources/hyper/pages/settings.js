@@ -67,7 +67,7 @@ export async function settings(ui) {
 	// With the overseas bypass, mainland names resolve through the proxy and the rest directly.
 	const overseas = intent.mode === 'smart' && prefs.region_bypass === 'overseas';
 	const dnsGroup = group('DNS',
-		lined(kv(t('DNS 保护'), t('由内核解析，防污染'), toggle(ui, t('DNS 保护'), prefs.dns, (v) => saveP({ dns: v })))),
+		lined(kv(t('DNS 保护'), t('由内核解析，防污染'), toggle(ui, t('DNS 保护'), prefs.dns_only || prefs.dns !== false, (v) => saveP(v ? { dns: true } : { dns: false, dns_only: false })))),
 		upstreamRow(ui, t('国内域名'), overseas ? t('经代理解析') : t('直连解析'), 'domestic', prefs.dns_domestic, (v) => saveP({ dns_domestic: v })),
 		upstreamRow(ui, t('其他域名'), overseas ? t('直连加密解析') : t('经代理加密解析'), 'foreign', prefs.dns_foreign, (v) => saveP({ dns_foreign: v })),
 	);
@@ -105,7 +105,7 @@ export async function settings(ui) {
 			await ui.savePolicy((now) => ({ ...now, auto_failover: undefined }));
 			await ui.refresh();
 			await ui.run('save_network', { args: {
-				dns: true, fail_open: true, region_bypass: 'off',
+				dns: true, dns_only: false, fail_open: true, region_bypass: 'off',
 				dns_domestic: builtinDNS.domestic, dns_foreign: builtinDNS.foreign,
 			} });
 			await ui.refresh();

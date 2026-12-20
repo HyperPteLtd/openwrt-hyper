@@ -6,10 +6,10 @@
 // current line on the left; on the right the lines, one a country as the clients list them
 // (places.js), a press switching to the country's fastest node. The router keeps the choice; the
 // favourites and the recent lines are this browser's.
-import { h, fill, glyph, icon, segment, emptyState, probeMethod } from '../dom.js';
+import { h, fill, glyph, icon, segment, emptyState, probeMethod, diagnosticMessage } from '../dom.js';
 import { router } from './proxy.js';
 import { latencyTone } from './connect.js';
-import { HYPER, syncHyper, linePhoto } from './common.js';
+import { HYPER, syncHyper, watchFirstSync, linePhoto } from './common.js';
 import { flagIcon, linesOf, lineWords, nodeCount } from '../places.js';
 import { t } from '../i18n.js';
 
@@ -33,27 +33,37 @@ export async function lines(ui) {
 	const method = probeMethod();
 	const head = h('div', { class: 'ow-page-head hv-page-head' },
 		h('div', { class: 'ow-page-title' }, h('h1', {}, t('选择你的下一站')), h('p', { class: 'ow-page-note' }, t('按地区浏览，或自动选择响应更快的线路。'))));
-	if (!ui.account.signedIn || !(await ui.catalog()).primary) {
-		const sync = ui.account.signedIn
+	const source = ui.sources.find((s) => s.source === HYPER);
+	const signedIn = ui.account.signedIn && !source?.login_required;
+	const cat = signedIn ? await ui.catalog() : null;
+	const main = cat?.groups.find((g) => !g.hidden);
+	const group = cat && intent.mode === 'global' ? { id: '@global', members: cat.nodes.map((n) => n.id) } : main;
+	const byId = new Map(cat?.nodes.map((n) => [n.id, n]));
+	const nodes = (group?.members || []).map((id) => byId.get(id)).filter(Boolean);
+	if (!nodes.length) {
+		if (signedIn && !cat.primary) watchFirstSync(ui);
+		const sync = signedIn
 			? ui.button(t('同步线路'), async () => {
 				if (await syncHyper(ui, line)) await ui.refresh();
 			}, 'ow-primary hv-pill')
-			: ui.button(t('登录或注册'), () => ui.signIn(), 'ow-primary hv-pill');
+			: ui.button(ui.account.signedIn ? t('重新登录') : t('登录或注册'), () => ui.signIn(), 'ow-primary hv-pill');
 		const line = ui.feedback(sync);
+		const reason = source?.login_required ? 'login_required' : source?.suspended ? 'no_subscription' : source?.last_failure;
+		const action = signedIn && reason === 'subscription_token_missing'
+			? h('div', { class: 'ow-actions' }, sync, ui.button(t('重新登录'), () => ui.signIn(), 'hv-chip'))
+			: sync;
+		const text = reason ? diagnosticMessage(reason) : signedIn ? t('同步账户的线路后，可以在这里选择。') : t('登录 Hyper 账户，路由器会自动同步线路。');
 		return h('div', { class: 'hv-lines' }, head, h('section', { class: 'hv-card hv-lines-empty' },
-			emptyState({ icon: 'globe', title: ui.account.signedIn ? t('还没有线路') : t('登录后查看全球线路'), text: ui.account.signedIn ? t('同步账户的线路后，可以在这里选择。') : t('登录 Hyper 账户，路由器会自动同步线路。'), action: sync, flat: true }), line));
+			emptyState({ icon: 'globe', title: ui.account.signedIn ? t('还没有线路') : t('登录后查看全球线路'), text, action, flat: true }), line));
 	}
-	const [cat, picks, speeds, live] = await Promise.all([
-		ui.catalog(),
+	const [picks, speeds, live] = await Promise.all([
 		ui.rpc('groups').catch(() => ({})),
 		ui.rpc('latencies', { method }).catch(() => ({})),
 		running ? ui.rpc('live_groups').catch(() => ({ items: [] })) : { items: [] },
 	]);
 	const net = { picks, speeds, live: new Map((live.items || []).map((g) => [g.tag, g.selected])) };
-	// The group a choice goes to: the account's selector, or the global one in global mode.
-	const main = cat.groups.find((g) => !g.hidden);
-	const group = intent.mode === 'global' ? { id: '@global', members: cat.nodes.map((n) => n.id) } : main;
-	const nodes = (group?.members || []).map((id) => cat.nodes.find((n) => n.id === id)).filter(Boolean);
+	const usable = (n) => n.availability !== 'unsupported';
+	const probes = nodes.filter((n) => usable(n) && (method !== 'tcp' || n.tcp_probe !== false)).map((n) => n.id);
 	const places = linesOf(nodes);
 	const placeOf = new Map(places.flatMap((l) => l.nodes.map((n) => [n.id, l])));
 	const favKey = 'hyper.lines.favourite-places', recentKey = 'hyper.lines.recent-places';
@@ -67,12 +77,12 @@ export async function lines(ui) {
 	const ms = (id) => net.speeds[id]?.latency?.delay_ms;
 	// A line's latency is its fastest node's; it timed out only when every node did.
 	const lineMs = (l) => {
-		const all = l.nodes.map((n) => ms(n.id)).filter((v) => v != null);
+		const all = l.nodes.filter(usable).map((n) => ms(n.id)).filter((v) => v != null);
 		return all.length ? Math.min(...all) : null;
 	};
-	const timedOut = (l) => l.nodes.every((n) => net.speeds[n.id]?.error);
+	const timedOut = (l) => l.nodes.filter(usable).every((n) => net.speeds[n.id]?.error);
 	// The node a press on a line takes: its fastest measured one, else its first.
-	const fastest = (list) => list.map((n) => [n.id, ms(n.id)]).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0]?.[0];
+	const fastest = (list) => list.filter(usable).map((n) => [n.id, ms(n.id)]).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0]?.[0];
 	let busy = '';
 
 	// The toolbar: the tabs, the search, 刷新延迟 and 自动选择.
@@ -87,14 +97,18 @@ export async function lines(ui) {
 		draw();
 	});
 	const searchBox = h('label', { class: 'ow-search hv-search' }, icon('search', 16, 2), search);
-	const refresh = ui.button(t('刷新延迟'), () => measure(nodes.map((n) => n.id)), 'hv-chip');
+	const refresh = ui.button(t('刷新延迟'), () => measure(probes), 'hv-chip');
 	refresh.prepend(glyph('refresh', 16));
 	const auto = ui.button(t('自动选择'), async () => {
-		await measure(nodes.map((n) => n.id), true);
+		await measure(probes, true);
 		const best = fastest(nodes);
 		if (!best) throw new Error(t('没有可用的线路，请稍后重试'));
 		await choose(placeOf.get(best), best);
 	}, 'hv-chip hv-primary');
+	refresh.disabled = auto.disabled = !probes.length;
+	head.append(ui.button(t('同步线路'), async () => {
+		if (await syncHyper(ui, barLine)) await ui.refresh();
+	}, 'hv-chip'));
 	const toolbar = h('div', { class: 'hv-lines-bar' }, tabs, h('span', { class: 'ow-spacer' }), searchBox, refresh, auto);
 	const barLine = ui.feedback(toolbar, 'lines');
 
@@ -117,8 +131,8 @@ export async function lines(ui) {
 		}
 		if (!quiet) ui.toast(t('测速完成'));
 	}
-	async function choose(line, id = fastest(line.nodes) || line.nodes[0].id) {
-		if (!group || id === current()) return;
+	async function choose(line, id = fastest(line.nodes) || line.nodes.find(usable)?.id) {
+		if (!id || !group || id === current()) return;
 		busy = line.key;
 		draw();
 		try {
@@ -134,8 +148,9 @@ export async function lines(ui) {
 		}
 	}
 	function row(l, chosen) {
+		const unsupported = !l.nodes.some(usable);
 		const latency = lineMs(l);
-		const failed = latency == null && timedOut(l);
+		const failed = !unsupported && latency == null && timedOut(l);
 		const fav = favourites.has(l.key);
 		const star = h('button', { type: 'button', class: 'hv-star', 'aria-pressed': String(fav), 'aria-label': fav ? t('取消收藏 {name}', { name: l.name }) : t('收藏 {name}', { name: l.name }) }, icon('star', 16, 1.8));
 		star.addEventListener('click', (e) => {
@@ -147,11 +162,12 @@ export async function lines(ui) {
 		});
 		const b = h('button', { type: 'button', class: 'hv-line-row', role: 'radio', 'aria-checked': String(chosen), 'data-focus-key': 'line:' + l.key },
 			flagIcon(l.code, 40),
-			h('span', { class: 'hv-row-text' }, h('strong', {}, l.name), h('small', {}, chosen ? t('当前线路') : l.key.startsWith('c:') ? nodeCount(l.nodes.length) : t('高速线路'))),
+			h('span', { class: 'hv-row-text' }, h('strong', {}, l.name), h('small', {}, unsupported ? t('当前内核不支持') : chosen ? t('当前线路') : l.key.startsWith('c:') ? nodeCount(l.nodes.length) : t('高速线路'))),
 			star,
 			h('span', { class: 'hv-line-latency ow-num', 'data-tone': failed ? 'poor' : latencyTone(latency) },
 				busy === 'measure' ? h('span', { class: 'ow-spinner ow-sm', 'aria-hidden': 'true' }) : latency != null ? latency + ' ms' : failed ? t('超时') : '--'),
 			busy === l.key ? h('span', { class: 'ow-spinner', 'aria-hidden': 'true' }) : h('span', { class: 'hv-radio', 'aria-hidden': 'true' }, icon('check', 12, 3)));
+		b.disabled = unsupported;
 		// The line in use stays as it is: its node is the one the router chose.
 		b.addEventListener('click', () => (chosen ? null : choose(l).catch((e) => ui.report(b, e))));
 		return b;
@@ -206,6 +222,6 @@ export async function lines(ui) {
 		},
 	}, 4500);
 	// Without any measurement yet, the lines are measured once the page shows.
-	if (!nodes.some((n) => net.speeds[n.id])) ui.afterRender = () => measure(nodes.map((n) => n.id), true).catch((e) => ui.report(refresh, e));
+	if (probes.length && !probes.some((id) => net.speeds[id])) ui.afterRender = () => measure(probes, true).catch((e) => ui.report(refresh, e));
 	return h('div', { class: 'hv-lines' }, head, toolbar, barLine, h('div', { class: 'hv-lines-grid' }, featured, listCard));
 }

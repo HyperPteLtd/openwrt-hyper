@@ -104,9 +104,49 @@ try {
 			}
 		}
 	}
+	// Login created a source, but its initial delivery failed. A retry must
+	// replace even a cached empty catalog with the newly available lines.
+	{
+		const { tab, errors } = await open('lang=zh-cn', 'connect');
+		await tab.evaluate(() => {
+			Object.assign(window.model.sources[0], { ready: false, last_failure: 'subscription_token_missing' });
+			location.hash = 'lines';
+		});
+		await tab.getByText('未收到订阅令牌，请重新登录 Hyper 账户').waitFor();
+		await tab.getByRole('button', { name: '重新登录', exact: true }).click();
+		const email = tab.locator('dialog[open] input[type="email"]');
+		assert.ok(await email.inputValue());
+		assert.equal(await email.isEditable(), false);
+		await tab.keyboard.press('Escape');
+		await tab.locator('dialog[open]').waitFor({ state: 'detached' });
+		await tab.getByRole('button', { name: '同步线路', exact: true }).click();
+		await tab.locator('.hv-line-row').first().waitFor();
+		assert.equal(await tab.evaluate(() => window.model.refreshes.at(-1).source), 'hyper');
+		if (errors.length) failures.push('retry: ' + errors.join(' | '));
+		await tab.close();
+	}
+	{
+		const { tab, errors } = await open('lang=zh-cn', 'dns', { width: 390, height: 844 });
+		const switches = tab.locator('.hv-dns-switches [role="switch"]');
+		await switches.nth(1).click();
+		await tab.waitForFunction(() => window.model.controls.network?.dns_only === true);
+		await switches.nth(0).click();
+		await tab.waitForFunction(() => window.model.controls.network?.dns === false);
+		assert.deepEqual(await tab.evaluate(() => window.model.controls.network), { dns: false, dns_only: false });
+		await tab.waitForFunction(() => document.querySelectorAll('.hv-dns-switches [aria-checked="false"]').length === 2);
+		await tab.locator('.hv-side-foot .hv-nav-item').click();
+		const dialog = tab.locator('dialog[open]');
+		for (const name of ['prefs', 'devices', 'about', 'profile']) {
+			await dialog.locator('[data-tab="' + name + '"]').click();
+			await dialog.locator('.hv-tab-panel > :not(.ow-page-loading)').first().waitFor();
+		}
+		if (errors.length) failures.push('phone settings: ' + errors.join(' | '));
+		await tab.close();
+	}
 	// The account's dialogs: the five settings tabs, the invite, and the account menu.
 	for (const [lang, english] of [['zh-cn', false], ['en', true]]) {
 		const { tab, errors } = await open(`lang=${lang}`, 'connect');
+		await tab.setViewportSize({ width: 1660, height: 900 });
 		const prefix = english ? 'en' : 'zh';
 		await tab.locator('.hv-side-foot .hv-nav-item').click();
 		const dialog = tab.locator('dialog[open]');
@@ -114,6 +154,7 @@ try {
 			await dialog.locator('.hv-tabs > button').nth(i).click();
 			await dialog.locator('.hv-tab-panel > :not(.ow-page-loading)').first().waitFor();
 			await tab.waitForTimeout(300);
+			assert.ok(await dialog.evaluate((d) => d.clientWidth - d.querySelector('.hv-tabs').clientWidth <= 50), 'full-width settings');
 			look(`${prefix} settings ${tabName}`, await dialog.innerText(), english);
 			await tab.screenshot({ path: path.join(output, `${prefix}-settings-${tabName}.png`) });
 		}
@@ -197,7 +238,7 @@ try {
 		await tab.close();
 	}
 	// A phone: the sidebar becomes a row of pages.
-	for (const view of ['connect', 'lines', 'plans']) {
+	for (const view of ['connect', 'lines', 'plans', 'dns', 'rules', 'diagnostics', 'devices', 'connections', 'logs', 'router']) {
 		const { tab, errors } = await open('lang=zh-cn', view, { width: 390, height: 844 });
 		if (errors.length) failures.push(`phone ${view}: ${errors.join(' | ')}`);
 		const overflow = await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth);

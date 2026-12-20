@@ -42,7 +42,7 @@ func sealFor(t *testing.T, clientPub, plain string) map[string]string {
 	key, _ := hkdf.Key(sha256.New, shared, salt, "subscribe-v1", 32)
 	block, _ := aes.NewCipher(key)
 	aead, _ := cipher.NewGCM(block)
-	enc := base64.StdEncoding.EncodeToString
+	enc := base64.RawURLEncoding.EncodeToString
 	return map[string]string{"spk": enc(server.PublicKey().Bytes()), "salt": enc(salt), "nonce": enc(nonce), "data": enc(aead.Seal(nil, nonce, []byte(plain), nil))}
 }
 
@@ -57,7 +57,7 @@ func TestHyperAccountFlow(t *testing.T) {
 		case "/v1/common/site/config": // the API address is checked before a request it cannot repeat
 			fmt.Fprint(w, `{"code":200,"msg":"","data":{}}`)
 		case "/v1/common/send_code":
-			fmt.Fprint(w, `{"code":200,"msg":"sent","data":null}`)
+			fmt.Fprint(w, `{"code":200,"msg":"sent","data":{"status":true}}`)
 		case "/v1/auth/login":
 			b, _ := io.ReadAll(r.Body)
 			json.Unmarshal(b, &loginBody)
@@ -76,7 +76,7 @@ func TestHyperAccountFlow(t *testing.T) {
 				w.WriteHeader(401)
 				return
 			}
-			fmt.Fprint(w, `{"code":200,"msg":"","data":{"list":[{"id":1,"token":"tok","status":1}]}}`)
+			fmt.Fprint(w, `{"code":200,"msg":"","data":{"list":[{"id":1,"token":"tok","short":"private","status":1,"subscribe":{"name":"My Plan"}}]}}`)
 		case "/api/subscribe/location":
 			fmt.Fprint(w, `{"locations":{"JP":{"sort":9}}}`)
 		case "/api/subscribe":
@@ -125,6 +125,10 @@ func TestHyperAccountFlow(t *testing.T) {
 		t.Fatal(d)
 	}
 
+	subscriptions, _, _ := call("api", input{Path: "/v1/public/user/subscribe"})
+	if b, _ := json.Marshal(subscriptions); strings.Contains(string(b), "tok") || strings.Contains(string(b), "private") || !strings.Contains(string(b), "My Plan") {
+		t.Fatal("membership metadata missing or subscription token exposed")
+	}
 	d, _, err = call("refresh", input{Source: sub.HyperSource})
 	if err != nil || d["decision"] != "ready" || d["node_count"] != float64(1) {
 		t.Fatal(err, d)
@@ -216,5 +220,108 @@ func TestHyperAdopt(t *testing.T) {
 	}
 	if a, changed := adopt(); a != false || changed != nil {
 		t.Fatal("adopted twice", a, changed)
+	}
+}
+
+// Exercise both delivery formats through the same refresh and read methods LuCI uses.
+func TestNaiveDelivery(t *testing.T) {
+	const yaml = `hypervpn:
+  contract: 1
+  kernel: mihomo
+  selector: proxy
+  lines: [{tag: JP, country: JP, city: Tokyo}]
+proxies:
+  - {name: n1, type: naive, server: a.example.org, port: 443, username: u, password: secret, sni: a.example.org, udp: true, udp-over-tcp: true}
+  - {name: n2, type: naive, server: b.example.org, port: 8443, username: u, password: secret, quic: true, quic-congestion-control: bbr, udp: true, udp-over-tcp: true}
+proxy-groups:
+  - {name: proxy, type: select, proxies: [auto, JP, REJECT]}
+  - {name: JP, type: load-balance, proxies: [n1, n2]}
+`
+	const links = "naive+https://u:secret@a.example.org?sni=a.example.org#JP%2001\nnaive+quic://u:secret@b.example.org:8443?quic-congestion-control=bbr#JP%2002\n"
+	for name, content := range map[string]string{"profile": yaml, "links": base64.RawURLEncoding.EncodeToString([]byte(links))} {
+		t.Run(name, func(t *testing.T) {
+			var memberships, deliveries int
+			var firstKey string
+			api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/v1/public/user/subscribe":
+					if r.Header.Get("Authorization") != "Bearer device" || r.Header.Get("token") != "" || r.Header.Get("Login-Type") != "" {
+						t.Error("wrong account credentials")
+					}
+					memberships++
+					fmt.Fprintf(w, `{"code":200,"data":{"list":[{"id":1,"user_id":2,"expire_time":1234,"token":"old"},{"id":3,"user_id":2,"expire_time":0,"token":" t%d "}]}}`, memberships)
+				case "/v1/common/site/config":
+					fmt.Fprint(w, `{"code":200,"data":{"subscribe":{"subscribe_path":"custom/feed/"}}}`)
+				case "/custom/feed":
+					deliveries++
+					q := r.URL.Query()
+					key := q.Get("client_public_key")
+					if len(q) != 1 || len(key) != 43 || r.Header.Get("token") != fmt.Sprintf("t%d", deliveries) ||
+						r.Header.Get("Authorization") != "" || r.Header.Get("Login-Type") != "" || !strings.Contains(r.UserAgent(), "mihomo/") {
+						t.Error("delivery credential, key or agent mismatch")
+					}
+					if deliveries == 1 {
+						firstKey = key
+						w.WriteHeader(403)
+						return
+					}
+					if key == firstKey {
+						t.Error("reused delivery key")
+					}
+					json.NewEncoder(w).Encode(sealFor(t, key, content))
+				case "/custom/feed/rules":
+					if r.Header.Get("Authorization") != "Bearer device" {
+						t.Error("no account JWT on rules")
+					}
+					fmt.Fprint(w, `[]`)
+				default:
+					t.Errorf("unexpected path %s", r.URL.Path)
+					w.WriteHeader(404)
+				}
+			}))
+			defer api.Close()
+			dir := t.TempDir()
+			old := sub.HyperAccount
+			sub.HyperAccount = &account.Client{Sessions: &account.Sessions{Path: filepath.Join(dir, "session")}, Resolver: &account.Resolver{Builtin: []string{api.URL}, DoH: []string{"http://127.0.0.1:1/x"}}}
+			defer func() { sub.HyperAccount = old }()
+			if err := sub.HyperAccount.Sessions.Save(&account.Session{JWT: "Bearer device"}); err != nil {
+				t.Fatal(err)
+			}
+			store := sub.OpenStore(filepath.Join(dir, "sources"))
+			if err := store.ConfigureHyper(nil); err != nil {
+				t.Fatal(err)
+			}
+			call := func(method string) any {
+				t.Helper()
+				out, _, err := run(t.Context(), store, method, input{Source: sub.HyperSource}, sub.Fetcher{})
+				if err != nil {
+					t.Fatal(method, err)
+				}
+				return out
+			}
+			call("refresh")
+			if deliveries != 2 || memberships != 2 {
+				t.Fatal(deliveries, memberships)
+			}
+			profile, err := store.Load(sub.HyperSource)
+			if err != nil || len(profile.Nodes) != 2 {
+				t.Fatalf("nodes=%d err=%v", len(profile.Nodes), err)
+			}
+			first, second := profile.Nodes[0].Outbound, profile.Nodes[1].Outbound
+			if first["type"] != "naive" || first["sni"] != "a.example.org" || first["quic"] == true || fmt.Sprint(first["port"]) != "443" ||
+				second["type"] != "naive" || second["quic"] != true || second["quic-congestion-control"] != "bbr" || second["udp-over-tcp"] != true {
+				t.Error("Naive transport options lost")
+			}
+			public, _ := json.Marshal(call("nodes"))
+			if strings.Count(string(public), `"protocol":"naive"`) != 2 || strings.Contains(string(public), "secret") || strings.Contains(string(public), ".example.org") {
+				t.Error("unexpected public node list")
+			}
+			groups, _ := json.Marshal(call("groups"))
+			for _, n := range profile.Nodes {
+				if !strings.Contains(string(groups), n.ID) {
+					t.Error("missing selector member")
+				}
+			}
+		})
 	}
 }

@@ -1,4 +1,4 @@
-/* 设置 and 设备: lists of rows on a card. Settings stay one column of 720 until a wide screen lays
+/* 设置 and 设备: lists of rows on a card. Settings use the panel width until a wide panel lays
    their groups side by side; devices become cards there. */
 .ow .ow-list {
 	min-width: 0;
@@ -20,7 +20,17 @@
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
-	max-width: 720px;
+	min-width: 0;
+}
+@container (max-width: 420px) {
+	.ow .ow-settings .ow-kv:has(.ow-segment) {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.ow .ow-settings .ow-kv:has(.ow-segment) .ow-label {
+		flex: auto;
+	}
 }
 .ow .ow-set-group {
 	display: flex;
@@ -275,15 +285,14 @@
 	padding: 32px 16px;
 }
 
-@container (min-width: 1500px) {
+@container (min-width: 1000px) {
 	.ow .ow-settings {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
-		max-width: none;
 	}
 }
-@container (min-width: 1600px) {
+@container (min-width: 1000px) {
 	.ow .ow-device-list {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));

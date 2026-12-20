@@ -163,6 +163,12 @@ func serve(ctx context.Context) error {
 	if _, err := selectInitialSource(m, sources, ""); err != nil {
 		sys.Records().Log("service", "warn", "initial_subscription_select_failed")
 	}
+	// An offline update or a restart between commit and notification may leave an old pick.
+	if len(m.Status().Intent.Choices[subscription.HyperSource]) > 0 {
+		if p, err := sources.Load(subscription.HyperSource); err == nil {
+			m.PruneChoices(subscription.HyperSource, p)
+		}
+	}
 	s.queueFirstKernel()
 	go s.adoptHyper(legacyDisabled)
 	go s.schedule(jobsCtx)
@@ -325,6 +331,11 @@ func (s *app) handle(ctx context.Context, method string, r request) (any, error)
 		}
 		return map[string]bool{"accepted": true}, nil
 	case "notify_source":
+		if len(status.Intent.Choices[r.Source]) > 0 {
+			if p, err := router.Sources().Load(r.Source); err == nil {
+				s.m.PruneChoices(r.Source, p)
+			}
+		}
 		if status.Intent.Source == "" && r.Source != "" {
 			selected, err := selectInitialSource(s.m, router.Sources(), r.Source)
 			if err != nil {
@@ -337,9 +348,6 @@ func (s *app) handle(ctx context.Context, method string, r request) (any, error)
 		}
 		if r.Source == "" || status.Intent.ReferencesSource(r.Source) {
 			s.tests.reset()
-		}
-		if p, err := router.Sources().Load(r.Source); err == nil {
-			s.m.PruneChoices(r.Source, p)
 		}
 		s.m.Refresh(r.Source)
 		return map[string]bool{"accepted": true}, nil

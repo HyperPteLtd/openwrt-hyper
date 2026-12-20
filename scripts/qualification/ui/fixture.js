@@ -14,8 +14,8 @@ export function fixture(empty = false, preparing = false) {
 		country,
 		city,
 		id: id(i + 1),
-		protocol: 'anytls',
-		tcp_probe: true,
+		protocol: i < 2 ? 'naive' : 'anytls',
+		tcp_probe: i !== 1,
 	}));
 	const groups = [
 		{ id: 'group:watch', name: 'Hyper', kind: 'selector', members: nodes.map((n) => n.id) },
@@ -168,12 +168,12 @@ export function fixture(empty = false, preparing = false) {
 	const service = {
 		'GET /v1/public/user/info': { nickname: 'Astra345', email: 'astra345@gmail.com', refer_code: 'ASTRA345', balance: 1200, commission: 300 },
 		'GET /v1/public/user/subscribe': { list: [{
-			id: 7, status: 1, subscribe: { name: { 'zh-CN': '年度会员', 'en-US': 'Annual' }, device_limit: 5 },
+			id: 7, subscribe: { name: { 'zh-CN': '年度会员', 'en-US': 'Annual' }, device_limit: 5 },
 			traffic: 0, upload: 5e9, download: 37e9, expire_time: now + 366 * day - 3600e3, start_time: now - 30 * day,
 		}] },
 		'GET /v1/public/user/devices': { list: [
 			{ id: 1, current: true, name: 'OpenWrt', platform: 'OpenWrt', ip: '香港', online: true, last_login_at: now - 600e3 },
-			{ id: 2, name: 'iPhone', platform: 'iOS', ip: '香港', online: false, updated_at: now - 5 * day },
+			{ id: 2, device_name: 'iPhone', platform: 'iOS', last_login_at: now - 6 * day, online: false, updated_at: now - 5 * day },
 			{ id: 3, name: '23116PN5BC', platform: 'Android', ip: '香港', online: false, updated_at: now - 5 * day },
 		] },
 		'GET /v1/common/site/config': { site: { host: 'https://www.hypervpn.app', site_name: 'Hyper VPN' }, currency: { currency_unit: 'CNY', currency_symbol: '¥' } },

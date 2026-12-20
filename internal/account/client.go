@@ -8,21 +8,23 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/HyperPteLtd/openwrt-hyper/internal/coreproxy"
-	"github.com/HyperPteLtd/openwrt-hyper/internal/lazyre"
 	"io"
 	"net/http"
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/HyperPteLtd/openwrt-hyper/internal/coreproxy"
+	"github.com/HyperPteLtd/openwrt-hyper/internal/lazyre"
 )
 
 // EmailCodeTypeAuth is the verification code type for login (as in the Hyper app).
 const EmailCodeTypeAuth = 2
 
-// SubscribePath is where subscription endpoints live under the API origin.
+// SubscribePath is the default on deployments predating site-config discovery.
 const SubscribePath = "/api/subscribe"
 
 var (
@@ -70,6 +72,7 @@ type Client struct {
 
 // Options of one request.
 type Options struct {
+	Language       string
 	Query          map[string]string
 	Body           any
 	NoAuth         bool
@@ -79,9 +82,9 @@ type Options struct {
 	Timeout        time.Duration
 	// Header adds request headers (the subscription token of the profile delivery).
 	Header map[string]string
-	// ClientAgent sends the router's own User-Agent on the subscription delivery too, which
-	// then renders the clients' mihomo profile (useragent.go) instead of share links.
-	ClientAgent bool
+	// Delivery sends only the subscription credential, never a device session.
+	Delivery    bool
+	LegacyLinks bool
 }
 
 // Result is one API reply: wrapped replies ({code,msg,data}) are unwrapped.
@@ -162,9 +165,9 @@ func (c *Client) Request(ctx context.Context, method, path string, o Options) Re
 		}
 	}
 	jwt := ""
-	if !o.NoAuth {
+	if !o.NoAuth && !o.Delivery {
 		if s := c.Sessions.Load(); s != nil {
-			jwt = s.JWT
+			jwt = bearerToken(s.JWT)
 		}
 	}
 	key := ""
@@ -184,15 +187,21 @@ func (c *Client) Request(ctx context.Context, method, path string, o Options) Re
 			return nil, err
 		}
 		req.Header.Set("Accept", "application/json")
-		req.Header.Set("Login-Type", "device")
-		req.Header.Set("X-Device-Platform", "Linux")
-		// The subscription delivery renders what the User-Agent selects (useragent.go).
-		if strings.HasPrefix(path, SubscribePath) && !o.ClientAgent {
+		me := self()
+		req.Header.Set("User-Agent", me.agent)
+		if o.LegacyLinks {
 			req.Header.Set("User-Agent", legacyAgent)
-		} else {
-			me := self()
-			req.Header.Set("User-Agent", me.agent)
-			req.Header.Set("Accept-Language", acceptLanguage(o.Query["language"]))
+		}
+		if !o.Delivery {
+			if path == "/v1/auth/login" || path == "/v1/auth/register" {
+				req.Header.Set("Login-Type", "device")
+			}
+			req.Header.Set("X-Device-Platform", "Linux")
+			language := o.Language
+			if language == "" {
+				language = o.Query["language"]
+			}
+			req.Header.Set("Accept-Language", acceptLanguage(language))
 			if me.name != "" {
 				req.Header.Set("X-Device-Name", me.name)
 			}
@@ -226,34 +235,43 @@ func (c *Client) Request(ctx context.Context, method, path string, o Options) Re
 	if o.Raw {
 		return Result{OK: ok2xx, Status: res.StatusCode, Body: raw}
 	}
-	var payload any
-	if len(bytes.TrimSpace(raw)) > 0 && json.Unmarshal(raw, &payload) != nil {
-		return Result{Status: res.StatusCode, Error: "invalid_json"}
-	}
-	r := Result{Status: res.StatusCode, OK: ok2xx}
-	if m, isObj := payload.(map[string]any); isObj {
-		code, hasCode := m["code"]
-		msg, hasMsg := m["msg"]
-		if hasCode && hasMsg {
-			if f, ok := code.(float64); ok {
-				n := int(f)
-				r.Code = &n
-				r.OK = ok2xx && (n == 200 || n == 0)
-			} else {
-				r.OK = false
-			}
-			if s, ok := msg.(string); ok {
-				r.Msg = &s
-			}
-			r.Data, _ = json.Marshal(m["data"])
-			return r
-		}
-	}
-	r.Data = json.RawMessage(bytes.TrimSpace(raw))
+	r := Result{Status: res.StatusCode, OK: ok2xx, Data: bytes.TrimSpace(raw)}
 	if len(r.Data) == 0 {
 		r.Data = json.RawMessage("null")
+		return r
+	}
+	if !json.Valid(raw) {
+		return Result{Status: res.StatusCode, Error: "invalid_json"}
+	}
+	// Some errors and successes omit msg. Keep the exact data, including large IDs.
+	var envelope struct {
+		Code json.RawMessage `json:"code"`
+		Msg  *string         `json:"msg"`
+		Data json.RawMessage `json:"data"`
+	}
+	if json.Unmarshal(raw, &envelope) == nil && envelope.Code != nil {
+		// Growth and verification can return an unwrapped string code.
+		if envelope.Code[0] == '"' && envelope.Data == nil && envelope.Msg == nil {
+			return r
+		}
+		if json.Unmarshal(envelope.Code, &r.Code) != nil || r.Code == nil {
+			return Result{Status: res.StatusCode, Error: "invalid_json"}
+		}
+		r.OK = ok2xx && (*r.Code == 200 || *r.Code == 0)
+		r.Msg, r.Data = envelope.Msg, envelope.Data
 	}
 	return r
+}
+
+func bearerToken(raw string) string {
+	parts := strings.Fields(raw)
+	if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+		parts = parts[1:]
+	}
+	if len(parts) != 1 || strings.EqualFold(parts[0], "Bearer") || strings.ContainsFunc(parts[0], func(r rune) bool { return r < '!' || r > '~' }) {
+		return ""
+	}
+	return parts[0]
 }
 
 func nonEmpty(s string) any {
@@ -263,23 +281,32 @@ func nonEmpty(s string) any {
 	return s
 }
 
-// Login signs in by email with a password or verification code (the code doubles as the
-// password; unknown emails are registered on the fly) and stores the session.
+// Login keeps the router's existing device identifier across upgrades.
 func (c *Client) Login(ctx context.Context, email, password, code, cfToken, invite string) Result {
-	id := ""
-	if c.DeviceID != nil {
-		id = c.DeviceID()
+	if c.DeviceID == nil {
+		return Result{Error: "device_id_failed"}
 	}
+	id := strings.TrimSpace(c.DeviceID())
 	if id == "" {
-		id = email
+		return Result{Error: "device_id_failed"}
 	}
-	pw := password
-	if pw == "" {
-		pw = code
+	code = strings.TrimSpace(code)
+	if (code == "") == (password == "") {
+		return Result{Error: "missing credentials"}
 	}
-	res := c.Request(ctx, http.MethodPost, "/v1/auth/login", Options{NoAuth: true, Body: map[string]any{
-		"identifier": id, "email": email, "code": nonEmpty(code), "password": nonEmpty(pw),
-		"cf_token": nonEmpty(cfToken), "invite": nonEmpty(invite)}})
+	body := map[string]any{"email": strings.TrimSpace(email), "identifier": id}
+	if code != "" {
+		body["code"] = code
+		if invite = strings.TrimSpace(invite); invite != "" {
+			body["invite"] = invite
+		}
+	} else {
+		body["password"] = password
+	}
+	if cfToken != "" {
+		body["cf_token"] = cfToken
+	}
+	res := c.authPost(ctx, "login", "/v1/auth/login", body)
 	return c.store(res, email, "login_failed")
 }
 
@@ -300,6 +327,7 @@ func (c *Client) store(res Result, email, fail string) Result {
 		Token string `json:"token"`
 	}
 	_ = json.Unmarshal(res.Data, &data)
+	data.Token = bearerToken(data.Token)
 	if !res.OK || data.Token == "" {
 		if res.Error == "" {
 			res.Error = fail
@@ -313,7 +341,7 @@ func (c *Client) store(res Result, email, fail string) Result {
 	return Result{OK: true, Status: res.Status}
 }
 
-// RefreshSubscriptionToken picks the account's subscription (an active one first) and
+// RefreshSubscriptionToken picks the first usable subscription in server order and
 // keeps its delivery token in the session. Only device sessions receive a token.
 func (c *Client) RefreshSubscriptionToken(ctx context.Context, proxy string) (Result, string) {
 	sess := c.Sessions.Load()
@@ -331,27 +359,60 @@ func (c *Client) RefreshSubscriptionToken(ctx context.Context, proxy string) (Re
 	var data struct {
 		List []struct {
 			ID         json.RawMessage `json:"id"`
+			UserID     json.RawMessage `json:"user_id"`
 			Token      string          `json:"token"`
-			Status     int             `json:"status"`
+			Status     *int            `json:"status"`
 			ExpireTime json.RawMessage `json:"expire_time"`
 		} `json:"list"`
 	}
-	_ = json.Unmarshal(res.Data, &data)
+	if json.Unmarshal(res.Data, &data) != nil || data.List == nil {
+		return Result{Status: res.Status, Error: "subscribe_list_failed"}, ""
+	}
+	now := time.Now().UnixMilli()
+	missingToken, invalid := false, false
 	pick := -1
-	for i, s := range data.List {
-		if s.Token == "" {
+	for i, item := range data.List {
+		if item.Status != nil && *item.Status != 1 {
 			continue
 		}
-		if s.Status == 1 {
-			pick = i
-			break
+		// Legacy deployments may omit user_id. Never use an invalid ID.
+		if !positiveID(item.ID) || item.UserID != nil && !positiveID(item.UserID) {
+			invalid = true
+			continue
 		}
-		if pick < 0 {
-			pick = i
+		// Older servers only sent status. Current responses use 0 for lifetime.
+		if len(item.ExpireTime) > 0 {
+			expiry, err := strconv.ParseInt(strings.Trim(string(item.ExpireTime), `"`), 10, 64)
+			if err != nil || expiry < 0 || expiry > 8640000000000000 {
+				invalid = true
+				continue
+			}
+			if expiry <= 10000000000 {
+				expiry *= 1000
+			}
+			if expiry != 0 && expiry <= now {
+				continue
+			}
+		} else if item.Status == nil {
+			invalid = true
+			continue
 		}
+		data.List[i].Token = strings.TrimSpace(item.Token)
+		if data.List[i].Token == "" {
+			missingToken = true
+			continue
+		}
+		pick = i
+		break
 	}
 	if pick < 0 {
-		return Result{Status: 200, Error: "no_subscription"}, ""
+		if missingToken {
+			return Result{Status: res.Status, Error: "subscription_token_missing"}, ""
+		}
+		if invalid {
+			return Result{Status: res.Status, Error: "subscribe_list_failed"}, ""
+		}
+		return Result{Status: res.Status, Error: "no_subscription"}, ""
 	}
 	p := data.List[pick]
 	if err := c.Sessions.Update(id, func(s *Session) {
@@ -360,4 +421,9 @@ func (c *Client) RefreshSubscriptionToken(ctx context.Context, proxy string) (Re
 		return Result{Status: 409, Error: ErrSessionChanged.Error()}, ""
 	}
 	return Result{OK: true, Status: 200}, p.Token
+}
+
+func positiveID(raw json.RawMessage) bool {
+	n, err := strconv.ParseInt(strings.Trim(string(raw), `"`), 10, 64)
+	return err == nil && n > 0
 }
